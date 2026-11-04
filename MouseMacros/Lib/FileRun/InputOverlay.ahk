@@ -20,6 +20,12 @@
 ;    Ctrl+Alt+F12    режим перемещения: блоки можно таскать мышью, позиция
 ;                    сохраняется в ini
 ;
+;  БЕЗОПАСНАЯ ВЕРСИЯ: ничего не пишет на диск (кроме позиции панелей в ini):
+;  нет файла-журнала, дампов, воспроизведения и снимков в буфер. События живут
+;  только в памяти и только пока оверлей показан; при скрытии (Ctrl+F12) всё
+;  забывается, хуки ввода ничего не складывают. Полная отладочная версия -
+;  InputOverlayDebug.ahk (в репозиторий не входит).
+;
 ;  Скрипт полностью автономный: ни от каких модулей и от MouseMacros не зависит.
 ;  Настройки: InputOverlay.ini рядом со скриптом (создаётся при первом запуске).
 ; ============================================================================
@@ -32,6 +38,7 @@ Persistent
 ToggleOrExit()
 
 global gQueue := []
+global gActive := true   ; false, пока оверлей скрыт: хуки ничего не складывают
 
 ToggleOrExit() {
     prev := A_DetectHiddenWindows
@@ -58,17 +65,17 @@ ToggleOrExit() {
 ;  Событие: [тип(1=клав,2=мышь), wParam, vk|mouseData, scanCode, flags, tick]
 ; ============================================================================
 KbHookProc(nCode, wParam, lParam) {
-    global gQueue
-    if (nCode = 0)
+    global gQueue, gActive
+    if (nCode = 0 && gActive)
         gQueue.Push([1, wParam, NumGet(lParam, 0, "UInt"), NumGet(lParam, 4, "UInt"), NumGet(lParam, 8, "UInt"), A_TickCount])
     return DllCall("CallNextHookEx", "Ptr", 0, "Int", nCode, "UPtr", wParam, "Ptr", lParam, "Ptr")
 }
 
 MsHookProc(nCode, wParam, lParam) {
-    global gQueue
+    global gQueue, gActive
     ; WM_MOUSEMOVE (0x200) игнорируем сразу - их тысячи в секунду.
     ; MSLLHOOKSTRUCT: pt(0) mouseData(8) flags(12) time(16)
-    if (nCode = 0 && wParam != 0x200)
+    if (nCode = 0 && gActive && wParam != 0x200)
         gQueue.Push([2, wParam, NumGet(lParam, 8, "UInt"), 0, NumGet(lParam, 12, "UInt"), A_TickCount])
     return DllCall("CallNextHookEx", "Ptr", 0, "Int", nCode, "UPtr", wParam, "Ptr", lParam, "Ptr")
 }
@@ -320,9 +327,6 @@ class InputOverlay {
         ["Behavior", "RehookMs", "0", "Как часто переустанавливать хуки поверх остальных, мс (0 = выкл). Нужно только при PhysSource=hook."],
         ["Behavior", "KeyPollMs", "100", "Период опроса РЕАЛЬНОГО состояния клавиш в системе (GetAsyncKeyState: Ctrl/Shift/Alt/Win, кнопки мыши), мс. Результат - две строки в панели состояния. 0 = выкл."],
         ["Behavior", "MismatchWarnMs", "800", "Система держит клавишу, а физически она отпущена и ядро причину не объявляло, дольше этого времени (мс) = предупреждение о залипании. 0 = выкл."],
-        ["Behavior", "RingSeconds", "30", "Сколько последних секунд событий хранить в памяти для дампа (хоткей DumpHotkey) и воспроизведения."],
-        ["Behavior", "AutoDump", "0", "1 = автоматически сохранять дамп .iolog при аномалиях (залипание, SAFE, STOP, сторож модификаторов). ВНИМАНИЕ: в дамп попадают нажатые клавиши, в том числе вводимые пароли."],
-        ["Behavior", "DumpDir", "", "Папка для дампов. Пусто = папка Dumps рядом со скриптом. Хранится не больше 20 последних файлов."],
         ["Behavior", "TrayIcon", "1", "Показывать значок в трее (1/0)."],
         ["Colors", "PhysColor", "00FF88", "Цвет физических событий (RRGGBB)."],
         ["Colors", "SynthColor", "FF8800", "Цвет синтетических событий."],
@@ -338,18 +342,11 @@ class InputOverlay {
         ["Hotkeys", "FilterHotkey", "Ctrl+Shift+F12", "Переключить фильтр ALL/PHYS/SYNTH."],
         ["Hotkeys", "LogModeHotkey", "Ctrl+F11", "Переключить режим лога EVENTS/COMBOS."],
         ["Hotkeys", "EditHotkey", "Ctrl+Alt+F12", "Режим перемещения блоков мышью."],
-        ["Hotkeys", "DumpHotkey", "Ctrl+Shift+F9", "Сохранить последние RingSeconds секунд событий в файл .iolog (его можно воспроизвести или приложить к описанию бага)."],
-        ["Hotkeys", "ReplayHotkey", "Ctrl+Shift+F8", "Воспроизвести последний дамп в оверлее (без ввода в систему). Повторное нажатие останавливает."],
-        ["Hotkeys", "SnapshotHotkey", "Ctrl+Shift+F11", "Снимок: состояние ядра + последние события -> буфер обмена (и в файл, если задан SnapshotDir). Удобно прикладывать к описанию бага."],
-        ["File", "LogFile", "", "Путь к файлу лога. Пусто = не писать. ВНИМАНИЕ: в файл попадают ВСЕ нажатия, включая пароли."],
-        ["File", "LogFileMaxLines", "500", "В файле хранятся только последние N записей (старые вытесняются, файл не растёт)."],
         ["Bridge", "BridgeEnabled", "1", "Принимать события ядра MouseMacros по UDP (1/0). В ядре должен быть подключён OverlayBridge.ahk."],
         ["Bridge", "BridgePort", "34599", "UDP-порт на 127.0.0.1. Должен совпадать с OverlayBridgePort в settings.ini ядра."],
         ["Bridge", "ShowCore", "1", "Показывать события ядра (ROUTE/MACRO/GEST/LAYER...) в логе (1/0)."],
         ["Bridge", "CoreNotes", "0", "Показывать в логе и текстовые подсказки ядра (UI.DebugTip). Обычно дублируют ROUTE, поэтому по умолчанию выкл."],
         ["Bridge", "CoreStaleMs", "4000", "Через сколько мс без сообщений ядро считается недоступным."],
-        ["Bridge", "SnapshotDir", "", "Папка для файлов-снимков. Пусто = только буфер обмена. ВНИМАНИЕ: в снимке есть все недавние нажатия, включая пароли."],
-        ["Bridge", "AutoSnapshot", "0", "1 = при залипании / SAFE / STOP автоматически сохранять снимок в SnapshotDir."],
         ["Probe", "ProbeWindow", "0", "ОПЦИЯ, по умолчанию ВЫКЛ. 1 = проба состояния модификаторов (Shift/Ctrl/Alt/Win) в потоке АКТИВНОГО окна (AttachThreadInput + GetKeyboardState). Если окно считает модификатор зажатым, а система и физика - отпущены, это тот самый случай «Проводник не реагирует на Del, пока не нажмёшь Win». Проба на мгновения подключает входную очередь оверлея к окну; запускается только после СИНТЕТИЧЕСКОГО ввода и никогда при зажатых модификаторах."],
         ["Probe", "ProbeWatchMs", "3000", "Сколько мс после последнего синтетического события проба активна (дальше - только пока расхождение не исчезнет). Вне этого окна проба окон не трогает."],
         ["Probe", "ProbeEveryMs", "250", "Период пробы, мс."],
@@ -391,12 +388,6 @@ class InputOverlay {
     static MonT := 0
     static MonR := 0
     static MonB := 0
-    static FileOn := false
-    static FilePath := ""
-    static FileLines := []
-    static FileDirty := false
-    static FileMax := 500
-    static LastFlush := 0
     static LastRehook := 0
     static RehookMs := 0
     static OpK := 1
@@ -418,10 +409,6 @@ class InputOverlay {
     static ShowSteps := false
     static KeyPollMs := 100
     static MismatchWarnMs := 800
-    static RingSec := 30
-    static AutoDump := false
-    static DumpDir := ""
-    static Ring := []
     static LastKeyPoll := 0
     static StartTick := A_TickCount
     static Mism := Map()
@@ -439,10 +426,6 @@ class InputOverlay {
     static SysRow1 := ""
     static SysRow2 := ""
     static SysRow2Col := "dim"
-    static Replaying := false
-    static ReplayEnd := 0
-    static LastDump := ""
-    static LastDumpAuto := 0
     static SettleMs := 60
     static OkColor := 0x5ADB8A
     static Pending := []
@@ -456,11 +439,6 @@ class InputOverlay {
     static Causes := []
     static Running := Map()
     static PhysDown := Map()
-    static Hist := []
-    static HistMax := 300
-    static SnapDir := ""
-    static AutoSnap := false
-    static LastSnapAuto := 0
     static KeyCache := Map()
     static Demo := [
         {id: "d1", label: "Ctrl", tag: "PHYS", mod: "Ctrl", vk: 0, tDown: 0, tUp: 0, count: 1},
@@ -516,8 +494,6 @@ class InputOverlay {
     static Cleanup() {
         try SetTimer(this.TickCb, 0)
         try this.ProcessQueue(true)
-        if (this.FileOn && this.FileDirty)
-            this.FlushFile()
         this.StopBridge()
         if (this.HookKb)
             DllCall("UnhookWindowsHookEx", "Ptr", this.HookKb)
@@ -622,11 +598,6 @@ class InputOverlay {
         this.ShowCore := (this.N("ShowCore") != 0)
         this.CoreNotes := (this.N("CoreNotes") != 0)
         this.CoreStaleMs := Max(500, Integer(this.N("CoreStaleMs")))
-        this.AutoSnap := (this.N("AutoSnapshot") != 0)
-        sd := Trim(this.Cfg["SnapshotDir"])
-        if (sd != "" && !RegExMatch(sd, "^([A-Za-z]:|\\\\)"))
-            sd := A_ScriptDir "\" sd
-        this.SnapDir := sd
         this.CoreColor := this.C("CoreColor")
         this.WarnColor := this.C("WarnColor")
         this.OkColor := this.C("OkColor")
@@ -638,11 +609,6 @@ class InputOverlay {
         this.ProbeWatchMs := Max(500, Integer(this.N("ProbeWatchMs")))
         this.ProbeEveryMs := Max(100, Integer(this.N("ProbeEveryMs")))
         this.ProbeConfirm := Max(1, Integer(this.N("ProbeConfirm")))
-        this.RingSec := Max(5, Integer(this.N("RingSeconds")))
-        this.AutoDump := (this.N("AutoDump") != 0)
-        this.DumpDir := Trim(this.Cfg["DumpDir"])
-        if (this.DumpDir != "" && !RegExMatch(this.DumpDir, "^([A-Za-z]:|\\\\)"))
-            this.DumpDir := A_ScriptDir "\" this.DumpDir
         this.SettleMs := Max(0, Integer(this.N("SettleMs")))
         f := StrUpper(this.Cfg["Filter"])
         this.Filter := (f = "PHYS" || f = "SYNTH") ? f : "ALL"
@@ -655,24 +621,6 @@ class InputOverlay {
         this.DimColor := this.C("DimColor")
         this.BackColor := this.C("BackColor")
         this.BorderColor := this.C("BorderColor")
-        lf := Trim(this.Cfg["LogFile"])
-        if (lf != "") {
-            if !RegExMatch(lf, "^([A-Za-z]:|\\\\)")
-                lf := A_ScriptDir "\" lf
-            this.FileMax := Max(10, Integer(this.N("LogFileMaxLines")))
-            try {
-                if FileExist(lf) {
-                    for ln in StrSplit(StrReplace(FileRead(lf, "UTF-8"), "`r"), "`n") {
-                        if (ln != "")
-                            this.FileLines.Push(ln)
-                    }
-                    if (this.FileLines.Length > this.FileMax)
-                        this.FileLines.RemoveAt(1, this.FileLines.Length - this.FileMax)
-                }
-            }
-            this.FilePath := lf
-            this.FileOn := true
-        }
     }
 
     ; ========================================================================
@@ -810,10 +758,6 @@ class InputOverlay {
         m.Add("Фильтр: ALL > PHYS > SYNTH", (*) => InputOverlay.CycleFilter())
         m.Add("Режим лога: EVENTS / COMBOS", (*) => InputOverlay.ToggleLogMode())
         m.Add("Очистить лог", (*) => InputOverlay.ClearLog())
-        m.Add("Снимок состояния (в буфер)", (*) => InputOverlay.TakeSnapshot(false))
-        m.Add("Сохранить дамп событий (.iolog)", (*) => InputOverlay.DumpRing(false, ""))
-        m.Add("Воспроизвести последний дамп / стоп", (*) => InputOverlay.StartReplay(""))
-        m.Add("Воспроизвести файл...", (*) => InputOverlay.PickReplay())
         m.Add()
         m.Add("Выход", (*) => ExitApp())
     }
@@ -823,9 +767,6 @@ class InputOverlay {
         this.BindHotkey("FilterHotkey", (*) => InputOverlay.CycleFilter())
         this.BindHotkey("LogModeHotkey", (*) => InputOverlay.ToggleLogMode())
         this.BindHotkey("EditHotkey", (*) => InputOverlay.ToggleEdit())
-        this.BindHotkey("SnapshotHotkey", (*) => InputOverlay.TakeSnapshot(false))
-        this.BindHotkey("DumpHotkey", (*) => InputOverlay.DumpRing(false, ""))
-        this.BindHotkey("ReplayHotkey", (*) => InputOverlay.StartReplay(""))
     }
 
     static BindHotkey(key, fn) {
@@ -891,7 +832,9 @@ class InputOverlay {
     }
 
     static OnRawInput(wParam, lParam, msg, hwnd) {
-        global gQueue
+        global gQueue, gActive
+        if !gActive
+            return
         static buf := Buffer(128, 0)
         size := 128
         n := DllCall("GetRawInputData", "Ptr", lParam, "UInt", 0x10000003, "Ptr", buf, "UInt*", &size, "UInt", 8 + 2 * A_PtrSize, "Int")
@@ -1093,7 +1036,6 @@ class InputOverlay {
                 if InStr(c.note, "СТОРОЖ") {
                     c.warn := c.note
                     c.warnTick := now
-                    this.Anomaly("сторож модификаторов")
                 }
                 if this.CoreNotes {
                     txt := "NOTE " c.note
@@ -1188,13 +1130,11 @@ class InputOverlay {
                 }
                 c.warn := txt
                 c.warnTick := now
-                this.Anomaly("STOP макросов")
             case "SAFE":
                 txt := "SAFE сброс GestureSafety: " this.P(parts, 3)
                 sub := "warn"
                 c.warn := txt
                 c.warnTick := now
-                this.Anomaly("SAFE сброс")
             case "STATE":
                 c.exe := this.P(parts, 3)
                 c.cls := this.P(parts, 4)
@@ -1278,20 +1218,9 @@ class InputOverlay {
         return this.RawOk ? "" : "  [PHYS не виден]"
     }
 
-    static AddHist(ln) {
-        this.Hist.Push(ln)
-        if (this.Hist.Length > this.HistMax)
-            this.Hist.RemoveAt(1, this.Hist.Length - this.HistMax)
-    }
-
     ; Событие ядра -> лог, история, файл
     static PushCore(tick, sub, text) {
         ln := A_YYYY "-" A_MM "-" A_DD " " this.TimeStr(tick) " | CORE | " text
-        this.AddHist(ln)
-        if this.FileOn {
-            this.FileLines.Push(ln)
-            this.FileDirty := true
-        }
         if !this.ShowCore
             return
         dt := this.LogEntries.Length ? Max(0, tick - this.LogEntries[1].tick) : 0
@@ -1313,14 +1242,44 @@ class InputOverlay {
         this.Visible := true
     }
 
+    ; Полностью забываем всё, что успели увидеть (при скрытии оверлея).
+    static ForgetAll() {
+        global gQueue, gActive
+        gActive := false
+        Critical "On"
+        gQueue := []
+        Critical "Off"
+        this.Pending := []
+        this.Recent := []
+        this.Claim := Map()
+        this.Causes := []
+        this.Running := Map()
+        this.PhysDown := Map()
+        this.Held := Map()
+        this.Items := []
+        this.LogEntries := []
+        this.Mism := Map()
+        this.MismWarned := Map()
+        this.ProbeMis := Map()
+        this.ProbeWarned := Map()
+        this.ProbeNoted := Map()
+        this.ProbeText := ""
+        this.SysRow1 := ""
+        this.SysRow2 := ""
+        this.Toast := ""
+    }
+
     static ToggleVisible() {
+        global gActive
         if this.Visible {
             if this.EditMode
                 this.SetEdit(false)
             for p in this.Panels
                 p.Hide()
             this.Visible := false
+            this.ForgetAll()
         } else {
+            gActive := true
             this.ShowAll()
         }
     }
@@ -1401,36 +1360,32 @@ class InputOverlay {
         ; Показ задерживается на SettleMs, чтобы к моменту обработки физического события
         ; в списке уже были: его копия из хука (значит, оно прошло выше оверлея),
         ; решение ядра (ROUTE/GEST) и синтетическая замена. Так определяется "судьба".
-        if this.Replaying {
-            ; во время воспроизведения живой ввод и события ядра отбрасываем
+        if !this.Visible {
+            ; Оверлей скрыт: ничего не обрабатываем и не накапливаем.
             Critical "On"
             gQueue := []
             Critical "Off"
+            this.Pending := []
             if this.BridgeOn
-                this.PollBridge()
-        } else {
-            if this.BridgeOn {
-                for ln in this.PollBridge() {
-                    pr := StrSplit(ln, "|")
-                    t := (pr.Length >= 2 && IsInteger(pr[2])) ? Integer(pr[2]) : A_TickCount
-                    this.Pending.Push({t: t, p: 2, core: ln, claim: this.MakeClaim(ln), claimUsed: false})
-                    this.Ring.Push({k: "C", t: t, s: ln})
-                }
+                this.PollBridge()      ; прочитать и выбросить, чтобы сокет не копил очередь
+            return
+        }
+        if this.BridgeOn {
+            for ln in this.PollBridge() {
+                pr := StrSplit(ln, "|")
+                t := (pr.Length >= 2 && IsInteger(pr[2])) ? Integer(pr[2]) : A_TickCount
+                this.Pending.Push({t: t, p: 2, core: ln, claim: this.MakeClaim(ln), claimUsed: false})
             }
-            if (gQueue.Length > 0) {
-                Critical "On"
-                batch := gQueue
-                gQueue := []
-                Critical "Off"
-                for ev in batch {
-                    d := (ev[1] <= 2) ? this.DecodeHook(ev) : this.DecodeRaw(ev)
-                    this.Pending.Push({t: ev[6], p: (ev[1] >= 3) ? 1 : 3, ev: ev, d: d, used: false, claimUsed: false})
-                    this.Ring.Push({k: "I", t: ev[6], ev: ev})
-                }
+        }
+        if (gQueue.Length > 0) {
+            Critical "On"
+            batch := gQueue
+            gQueue := []
+            Critical "Off"
+            for ev in batch {
+                d := (ev[1] <= 2) ? this.DecodeHook(ev) : this.DecodeRaw(ev)
+                this.Pending.Push({t: ev[6], p: (ev[1] >= 3) ? 1 : 3, ev: ev, d: d, used: false, claimUsed: false})
             }
-            rl := A_TickCount - this.RingSec * 1000
-            while (this.Ring.Length > 0 && this.Ring[1].t < rl)
-                this.Ring.RemoveAt(1)
         }
         items := this.Pending
         if (items.Length > 1) {
@@ -1462,8 +1417,6 @@ class InputOverlay {
         lim := A_TickCount - 1500
         while (this.Recent.Length > 0 && this.Recent[1].t < lim)
             this.Recent.RemoveAt(1)
-        if (this.FileLines.Length > this.FileMax)
-            this.FileLines.RemoveAt(1, this.FileLines.Length - this.FileMax)
     }
 
     static HandleItem(it) {
@@ -1477,14 +1430,7 @@ class InputOverlay {
             fate := this.ComputeFate(it)
         else if (IsObject(it.d) && it.d.synth)
             fate := this.FateObj("ok", "")
-        ln := this.HandleEvent(ev, fate)
-        if (ln != "") {
-            this.AddHist(ln)
-            if (this.FileOn && !this.Replaying) {
-                this.FileLines.Push(ln)
-                this.FileDirty := true
-            }
-        }
+        this.HandleEvent(ev, fate)
     }
 
     ; ------------------------------------------------------------------------
@@ -1674,24 +1620,6 @@ class InputOverlay {
             return this.FateObj("unk", "хук оверлея, возможно, снят системой")
         }
         return this.FateObj(replObj ? "repl" : "block", "выше хука оверлея" . (replObj ? "" : " (кто - неизвестно)"))
-    }
-
-    ; Перезаписывает файл целиком последними N строками (через временный файл)
-    static FlushFile() {
-        this.FileDirty := false
-        this.LastFlush := A_TickCount
-        text := ""
-        for ln in this.FileLines
-            text .= ln "`n"
-        try {
-            tmp := this.FilePath ".tmp"
-            f := FileOpen(tmp, "w", "UTF-8-RAW")
-            f.Write(text)
-            f.Close()
-            FileMove(tmp, this.FilePath, 1)
-        } catch {
-            this.FileDirty := true
-        }
     }
 
     static HandleEvent(ev, fate := "") {
@@ -2007,7 +1935,6 @@ class InputOverlay {
                 this.PushCore(now, "warn", msg)
                 this.Core.warn := msg
                 this.Core.warnTick := now
-                this.Anomaly("залипание SYNTH")
             }
         }
     }
@@ -2124,7 +2051,6 @@ class InputOverlay {
         p.Present()
     }
 
-    ; Снимок: состояние ядра + последние события -> буфер обмена (и файл)
     ; ========================================================================
     ;  РЕАЛЬНОЕ СОСТОЯНИЕ КЛАВИШ В СИСТЕМЕ vs ФИЗИКА (по Raw Input)
     ;  Система (GetAsyncKeyState) считает клавишу зажатой, а физически она
@@ -2208,7 +2134,6 @@ class InputOverlay {
             this.PushCore(now, "warn", msg)
             this.Core.warn := msg
             this.Core.warnTick := now
-            this.Anomaly("система держит " warnNow)
         }
     }
 
@@ -2288,7 +2213,6 @@ class InputOverlay {
                         this.PushCore(now, "warn", msg)
                         this.Core.warn := msg
                         this.Core.warnTick := now
-                        this.Anomaly("окно считает зажатым " nm)
                     }
                 }
             } else {
@@ -2328,15 +2252,6 @@ class InputOverlay {
         return {text: out, warn: warn}
     }
 
-    static Anomaly(why) {
-        if this.Replaying
-            return
-        if this.AutoSnap
-            this.TakeSnapshot(true)
-        if this.AutoDump
-            this.DumpRing(true, why)
-    }
-
     static ToastMsg(msg) {
         this.Toast := msg
         this.ToastUntil := A_TickCount + 3500
@@ -2348,252 +2263,17 @@ class InputOverlay {
     }
 
     ; ========================================================================
-    ;  ДАМП (кольцевой буфер в файл) И ВОСПРОИЗВЕДЕНИЕ
-    ;  Формат .iolog: строки "I|tick|kind|wParam|данные|scan|flags" (ввод) и
-    ;  "C|tick|СТРОКА_ЯДРА"; строки с "#" - комментарии/контекст.
-    ; ========================================================================
-    static DumpDirPath() {
-        return (this.DumpDir != "") ? this.DumpDir : A_ScriptDir "\Dumps"
-    }
-
-    static DumpRing(auto := false, why := "") {
-        now := A_TickCount
-        if auto {
-            if (now - this.LastDumpAuto < 10000)
-                return
-            this.LastDumpAuto := now
-        }
-        if (this.Ring.Length = 0) {
-            if !auto
-                this.ToastMsg("дамп пуст (событий за последние " this.RingSec " с не было)")
-            return
-        }
-        c := this.Core
-        try {
-            dir := this.DumpDirPath()
-            DirCreate(dir)
-            path := dir "\dump_" A_YYYY A_MM A_DD "_" A_Hour A_Min A_Sec ".iolog"
-            txt := "#IOLOG1 " A_YYYY "-" A_MM "-" A_DD " " A_Hour ":" A_Min ":" A_Sec "  причина: " . (why != "" ? why : "вручную") . "  буфер: " this.RingSec "с`n"
-            txt .= "#STATE окно=" c.exe " [" c.cls "] профиль=" c.prof " ctx=" c.ctx " слои=" c.layers " жест=" c.gest "`n"
-            txt .= "#STATE зажато(ядро)=" c.held " макросы=" this.RunText(c.run, now) " мышь=" c.mouse "`n"
-            txt .= "#SYS " this.SysRow1 "  |  " this.SysRow2 "`n"
-            pills := ""
-            for it in this.Items
-                pills .= it.label "(" it.tag . (it.tUp = 0 ? ",зажата" : "") ") "
-            txt .= "#PILLS " pills "`n"
-            for e in this.Ring {
-                if (e.k = "I")
-                    txt .= "I|" e.t "|" e.ev[1] "|" e.ev[2] "|" e.ev[3] "|" e.ev[4] "|" e.ev[5] "`n"
-                else
-                    txt .= "C|" e.t "|" e.s "`n"
-            }
-            fo := FileOpen(path, "w", "UTF-8")
-            fo.Write(txt)
-            fo.Close()
-            this.LastDump := path
-            this.PruneDumps(dir)
-            if !auto
-                this.ToastMsg("дамп сохранён: " path)
-            else
-                this.PushCore(now, "dim", "авто-дамп: " path)
-        } catch as err {
-            if !auto
-                this.ToastMsg("не удалось сохранить дамп: " err.Message)
-        }
-    }
-
-    static PruneDumps(dir) {
-        names := ""
-        loop files dir "\dump_*.iolog"
-            names .= A_LoopFileName "`n"
-        names := Sort(Trim(names, "`n"))
-        list := StrSplit(names, "`n")
-        extra := list.Length - 20
-        if (extra > 0 && names != "") {
-            loop extra
-                try FileDelete(dir "\" list[A_Index])
-        }
-    }
-
-    static NewestDump() {
-        dir := this.DumpDirPath()
-        best := ""
-        loop files dir "\dump_*.iolog" {
-            if (best = "" || A_LoopFileName > best)
-                best := A_LoopFileName
-        }
-        return (best != "") ? dir "\" best : ""
-    }
-
-    static PickReplay() {
-        if this.Replaying {
-            this.StopReplay(true)
-            return
-        }
-        dir := this.DumpDirPath()
-        f := FileSelect(3, DirExist(dir) ? dir : A_ScriptDir, "Дамп событий", "Дампы (*.iolog)")
-        if (f != "")
-            this.StartReplay(f)
-    }
-
-    static StartReplay(path := "") {
-        global gQueue
-        if this.Replaying {
-            this.StopReplay(true)
-            return
-        }
-        if (path = "")
-            path := this.LastDump
-        if (path = "" || !FileExist(path))
-            path := this.NewestDump()
-        if (path = "") {
-            this.ToastMsg("нет сохранённых дампов (Ctrl+Shift+F9 - сохранить)")
-            return
-        }
-        txt := ""
-        try txt := FileRead(path, "UTF-8")
-        recs := []
-        t0 := 0
-        t1 := 0
-        for ln in StrSplit(txt, "`n", "`r") {
-            if (ln = "" || SubStr(ln, 1, 1) = "#")
-                continue
-            parts := StrSplit(ln, "|", "", 3)
-            if (parts.Length < 3 || !IsInteger(parts[2]))
-                continue
-            t := Integer(parts[2])
-            if (recs.Length = 0 || t < t0)
-                t0 := t
-            if (t > t1)
-                t1 := t
-            if (parts[1] = "I") {
-                f := StrSplit(parts[3], "|")
-                if (f.Length < 5)
-                    continue
-                recs.Push({k: "I", t: t, ev: [Integer(f[1]), Integer(f[2]), Integer(f[3]), Integer(f[4]), Integer(f[5]), t]})
-            } else if (parts[1] = "C") {
-                recs.Push({k: "C", t: t, s: parts[3]})
-            }
-        }
-        if (recs.Length = 0) {
-            this.ToastMsg("в файле нет событий: " path)
-            return
-        }
-        ; чистим состояние и ставим события на будущее время
-        Critical "On"
-        gQueue := []
-        Critical "Off"
-        this.Pending := []
-        this.Recent := []
-        this.Claim := Map()
-        this.Causes := []
-        this.Running := Map()
-        this.PhysDown := Map()
-        this.Held := Map()
-        this.Items := []
-        this.LogEntries := []
-        this.FateRun := 0
-        base := A_TickCount + 400
-        for e in recs {
-            nt := base + (e.t - t0)
-            if (e.k = "I") {
-                ev := e.ev
-                ev[6] := nt
-                d := (ev[1] <= 2) ? this.DecodeHook(ev) : this.DecodeRaw(ev)
-                this.Pending.Push({t: nt, p: (ev[1] >= 3) ? 1 : 3, ev: ev, d: d, used: false, claimUsed: false})
-            } else {
-                pr := StrSplit(e.s, "|")
-                if (pr.Length < 2)
-                    continue
-                pr[2] := nt
-                out := ""
-                for x in pr
-                    out .= (A_Index > 1 ? "|" : "") x
-                this.Pending.Push({t: nt, p: 2, core: out, claim: this.MakeClaim(out), claimUsed: false})
-            }
-        }
-        this.Replaying := true
-        this.ReplayEnd := base + (t1 - t0) + 3000
-        this.KeysDirty := true
-        this.LogDirty := true
-        this.StateDirty := true
-        this.ToastMsg("воспроизведение: " recs.Length " событий, " Round((t1 - t0) / 1000, 1) " с")
-    }
-
-    static StopReplay(byUser := true) {
-        this.Replaying := false
-        this.Pending := []
-        this.Recent := []
-        this.Held := Map()
-        this.ToastMsg(byUser ? "воспроизведение остановлено" : "воспроизведение завершено")
-        this.KeysDirty := true
-        this.LogDirty := true
-    }
-
-    static TakeSnapshot(auto := false) {
-        now := A_TickCount
-        if auto {
-            if (now - this.LastSnapAuto < 5000 || this.SnapDir = "")
-                return
-            this.LastSnapAuto := now
-        }
-        c := this.Core
-        fresh := c.alive && (now - c.lastMsg < this.CoreStaleMs)
-        t := "InputOverlay snapshot " A_YYYY "-" A_MM "-" A_DD " " A_Hour ":" A_Min ":" A_Sec "`n"
-        t .= "фильтр=" this.Filter "  режим лога=" this.LogMode "`n"
-        t .= "ядро: " (fresh ? "на связи" : "НЕТ СВЯЗИ") "  pid=" c.pid "`n"
-        t .= "  окно: " c.exe " [" c.cls "]`n"
-        t .= "  профиль: " c.prof "  ctx: " c.ctx "`n"
-        t .= "  слои: " c.layers "  жест: " c.gest "`n"
-        t .= "  мышь: " c.mouse "`n"
-        t .= "  зажато: " c.held "`n"
-        t .= "  макросы: " this.RunText(c.run, now) "  udp: " c.udp "`n"
-        if (c.safe != "")
-            t .= "  SAFE: " c.safe "`n"
-        if (c.warn != "")
-            t .= "  последнее предупреждение: " c.warn "`n"
-        t .= "пилюли сейчас: "
-        for it in this.Items
-            t .= it.label "(" it.tag . (it.tUp = 0 ? ",зажата" : "") . ") "
-        t .= "`nсистема: " this.SysRow1 "  |  " this.SysRow2 "`n"
-        t .= "`n--- события (старые сверху) ---`n"
-        for ln in this.Hist
-            t .= ln "`n"
-        if !auto
-            A_Clipboard := t
-        saved := ""
-        if (this.SnapDir != "") {
-            try {
-                DirCreate(this.SnapDir)
-                path := this.SnapDir "\snapshot_" A_YYYY A_MM A_DD "_" A_Hour A_Min A_Sec ".txt"
-                fo := FileOpen(path, "w", "UTF-8")
-                fo.Write(t)
-                fo.Close()
-                saved := " + файл"
-            }
-        }
-        if !auto {
-            this.Toast := "снимок скопирован" saved " (" this.Hist.Length ")"
-            this.ToastUntil := now + 2500
-            this.StateDirty := true
-            if !this.StatePanel {
-                ToolTip("InputOverlay: " this.Toast)
-                SetTimer(() => ToolTip(), -2000)
-            }
-        }
-    }
-
-    ; ========================================================================
     ;  ТАЙМЕР: очередь -> состояние -> рендер
     ; ========================================================================
     static Tick() {
         try {
+            if !this.Visible {
+                ; Скрыт: очередь сбрасывается в ProcessQueue, в памяти ничего не копится.
+                this.ProcessQueue()
+                return
+            }
             this.ProcessQueue()
             now := A_TickCount
-            if (this.Replaying && now > this.ReplayEnd && this.Pending.Length = 0)
-                this.StopReplay(false)
-            if (this.FileOn && this.FileDirty && now - this.LastFlush >= 1000)
-                this.FlushFile()
             iv := (now < this.BurstUntil) ? 400 : this.RehookMs
             if (iv > 0 && now - this.LastRehook >= iv)
                 this.Rehook()
@@ -2602,14 +2282,14 @@ class InputOverlay {
                 this.CheckSynthStuck(now)
             }
 
-            if (this.KeyPollMs > 0 && !this.Replaying && now - this.LastKeyPoll >= this.KeyPollMs) {
+            if (this.KeyPollMs > 0 && now - this.LastKeyPoll >= this.KeyPollMs) {
                 this.LastKeyPoll := now
                 this.PollSysKeys(now)
             }
 
             ; ОПЦИОНАЛЬНАЯ проба состояния клавиш в потоке активного окна (ProbeWindow=1).
             ; Любая ошибка пробы только выключает пробу, оверлей продолжает работать.
-            if (this.ProbeOn && !this.Replaying) {
+            if (this.ProbeOn) {
                 try {
                     this.ProbeWindowKeys(now)
                 } catch as pe {
@@ -2634,7 +2314,7 @@ class InputOverlay {
             }
 
             ; пропущенное отпускание клавиши: сверяемся с реальным состоянием
-            if (this.StuckCheck && !this.Replaying && now - this.LastStuck > 300) {
+            if (this.StuckCheck && now - this.LastStuck > 300) {
                 this.LastStuck := now
                 for it in this.Items {
                     if (it.tUp = 0 && it.vk && now - it.tDown > 800) {
@@ -2793,7 +2473,7 @@ class InputOverlay {
             Gfx.StrokeRR(g, 2.5, 2.5, p.W - 5, p.H - 5, r, this.Argb(this.MixColor, 230), 1.5, true)
         f := this.fLog
         y := pad
-        hdr := "Лог | фильтр: " . this.Filter . " | режим: " . this.LogMode . (this.EditMode ? "   [перетащите мышью]" : "") . (this.Replaying ? "   [REPLAY]" : "")
+        hdr := "Лог | фильтр: " . this.Filter . " | режим: " . this.LogMode . (this.EditMode ? "   [перетащите мышью]" : "")
         Gfx.Text(g, hdr, pad, y, f, this.Argb(this.DimColor, 255))
         y += this.LogLineH
         for i, e in this.LogEntries {
