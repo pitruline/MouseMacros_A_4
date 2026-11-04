@@ -1,0 +1,125 @@
+{
+  "name": "anim_002",
+  "label": "",
+  "version": 5,
+  "smoothing": 64,
+  "hybrid_weight": 0.7,
+  "fixed_deviation": 56.0,
+  "hybrid_weight_along": 0,
+  "fixed_deviation_along": 120.0,
+  "brush_mode": false,
+  "jitter_enabled": false,
+  "jitter_amp": 0.0,
+  "jitter_seed": 0,
+  "path_curve": {
+    "points": [
+      {
+        "x": 0.0,
+        "y": 0.0,
+        "mode": "corner",
+        "locked": true
+      },
+      {
+        "x": 1.000073268953786,
+        "y": -0.00019217040528833607,
+        "mode": "broken",
+        "locked": false,
+        "handle_in": [
+          -0.15024339626278316,
+          0.0007033024877332733
+        ],
+        "handle_out": [
+          -0.10020283791576856,
+          0.0007033024877332733
+        ]
+      },
+      {
+        "x": 1.040453807184954,
+        "y": 0.0007210716874575529,
+        "mode": "smooth",
+        "locked": false,
+        "handle_in": [
+          0.0007792198870429632,
+          0.1718680536195686
+        ],
+        "handle_out": [
+          -0.0007813860631169511,
+          -0.17234583463083925
+        ]
+      },
+      {
+        "x": 1.0,
+        "y": 0.0,
+        "mode": "smooth",
+        "locked": true,
+        "handle_in": [
+          -0.10138845093297666,
+          0.0005111320824449372
+        ],
+        "handle_out": [
+          0.14999809391487373,
+          -0.0007561890669003613
+        ]
+      }
+    ]
+  },
+  "speed_curve": {
+    "points": [
+      {
+        "x": 0.0,
+        "y": 0.0,
+        "mode": "corner",
+        "locked": true
+      },
+      {
+        "x": 0.28303833818240764,
+        "y": 0.6027345103586601,
+        "mode": "smooth",
+        "locked": false,
+        "handle_in": [
+          -0.1175021707385861,
+          0.0012529700818648681
+        ],
+        "handle_out": [
+          0.14999147265466856,
+          -0.001599415794532526
+        ]
+      },
+      {
+        "x": 0.5755615563677667,
+        "y": 0.604596858714668,
+        "mode": "broken",
+        "locked": false,
+        "handle_in": [
+          -0.1499999804369998,
+          7.660874436398773e-05
+        ],
+        "handle_out": [
+          0.2514911754943179,
+          0.2283737178046591
+        ]
+      },
+      {
+        "x": 1.0,
+        "y": 1.0,
+        "mode": "corner",
+        "locked": true
+      }
+    ]
+  },
+  "modifiers": [
+    {
+      "type": "noise",
+      "name": "Шум 1",
+      "target": "path",
+      "enabled": true,
+      "scale": 1.0,
+      "amplitude": 0.0,
+      "smoothness": 0.0,
+      "seed_mode": "time",
+      "seed_value": 0
+    }
+  ],
+  "created": "2026-09-21T10:43:15.856473",
+  "modified": ""
+}
