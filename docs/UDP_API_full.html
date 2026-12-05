@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MouseMacros UDP API — документ владельца</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2128;--border:#30363d;--text:#c9d1d9;--dim:#8b949e;--accent:#58a6ff;--green:#3fb950;--warn:#d29922;--danger:#f85149;--purple:#bc8cff;--cyan:#39d353;--hl:#fff}
+@media (prefers-color-scheme: light){:root{--bg:#fff;--surface:#f6f8fa;--surface2:#eaeef2;--border:#d0d7de;--text:#1f2328;--dim:#59636e;--accent:#0969da;--green:#1a7f37;--warn:#9a6700;--danger:#cf222e;--purple:#8250df;--cyan:#0a6b3a;--hl:#000}}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;padding:20px 16px 60px;max-width:1100px;margin:0 auto}
+h1{color:var(--hl);font-size:1.8em;border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:8px}
+h2{color:var(--accent);font-size:1.35em;margin:40px 0 12px;border-bottom:1px solid var(--border);padding-bottom:6px}
+h3{color:var(--purple);font-size:1.08em;margin:20px 0 8px}
+p{margin:8px 0}ul,ol{margin:8px 0 8px 22px}
+code{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:'Cascadia Code',Consolas,monospace;font-size:.88em;color:var(--cyan);word-break:break-word}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;overflow-x:auto;margin:10px 0;font-family:'Cascadia Code',Consolas,monospace;font-size:.83em;line-height:1.5}
+pre code{background:none;border:none;padding:0;color:var(--text)}
+.subtitle{color:var(--dim);margin-bottom:18px}.tw{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:.9em}
+th{background:var(--surface2);color:var(--accent);text-align:left;padding:8px 10px;border:1px solid var(--border);white-space:nowrap}
+td{padding:7px 10px;border:1px solid var(--border);vertical-align:top}tr:nth-child(even) td{background:var(--surface)}
+.note,.warn,.danger,.ok{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0}
+.warn{border-color:var(--warn)}.danger{border-color:var(--danger)}.ok{border-color:var(--green)}
+.badge{display:inline-block;padding:1px 9px;border-radius:12px;font-size:.78em;font-weight:600;border:1px solid var(--border);white-space:nowrap}
+.b-ok{color:var(--green);border-color:var(--green)}.b-warn{color:var(--warn);border-color:var(--warn)}.b-bad{color:var(--danger);border-color:var(--danger)}
+nav.toc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:18px 0 28px;columns:3 220px;column-gap:24px}
+nav.toc a{display:block;padding:2px 0;color:var(--text);text-decoration:none;font-size:.9em}nav.toc a:hover{color:var(--accent)}
+.small{font-size:.88em;color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>MouseMacros UDP API — документ владельца</h1>
+<p class="subtitle">Составлен по 16 рабочим файлам <code>UdpApi*.ahk</code> (урезанная версия, ~8 600 строк, <code>api_version = "2.1"</code>). Это единственная версия: «публичной» и «полной» сборок нет. Поведение выведено из кода; запуска на Windows не было.</p>
+
+<nav class="toc">
+<a href="#files">1. Файлы</a><a href="#start">2. Запуск и состояния</a><a href="#net">3. Сеть</a>
+<a href="#proto">4. Протокол</a><a href="#pipe">5. Путь запроса</a><a href="#perms">6. Права (35)</a>
+<a href="#ctx">7. Контекст</a><a href="#cmds">8. Команды</a><a href="#get">9. GET</a>
+<a href="#subs">10. Подписка на контекст</a><a href="#shot">11. Скриншоты</a><a href="#macro">12. Макросы, очередь, удержание</a><a href="#winapi">13. WinAPI</a>
+<a href="#client">14. Поля клиента</a><a href="#settings">15. Настройки сервера</a><a href="#err">16. Коды ошибок</a>
+<a href="#logs">17. Логи и файлы</a><a href="#cut">18. Чего нет</a><a href="#quirks">19. Известные особенности</a>
+</nav>
+
+<h2 id="files">1. Файлы</h2>
+<div class="tw"><table>
+<tr><th>Файл</th><th>Строк</th><th>Роль</th></tr>
+<tr><td><code>UdpApiCore.ahk</code></td><td>778</td><td>сокеты, приём пакетов, <code>AUTH</code>/<code>SESS</code>, сессии, дедупликация, лимиты, очередь макросов, автоблокировка. Здесь же список <code>#Include</code></td></tr>
+<tr><td><code>UdpApiCommands.ahk</code></td><td>1741</td><td>маршрутизатор, макросы, ключи, <code>.mmf</code>, скриншоты, GET, запись привязок</td></tr>
+<tr><td><code>UdpApiPermissions.ahk</code></td><td>587</td><td>таблица прав, контекст, права WinAPI и скриншотов, проверка макросов</td></tr>
+<tr><td><code>UdpApiClients.ahk</code></td><td>379</td><td>клиенты: загрузка, сохранение, порты, папки</td></tr>
+<tr><td><code>UdpApiCrypto.ahk</code></td><td>800</td><td>мастер-ключ <code>clients.bin</code>: PBKDF2 + AES-256-CBC, кэш ключа через DPAPI. К сети отношения не имеет</td></tr>
+<tr><td><code>UdpApiGui.ahk</code></td><td>2059</td><td>окно редактора клиентов и настроек сервера</td></tr>
+<tr><td><code>UdpApiWinApi.ahk</code></td><td>350</td><td>команды <code>winapi|…</code> и GET процессов/служб/системы</td></tr>
+<tr><td><code>UdpApiSystemInfo.ahk</code></td><td>347</td><td>процессы, службы, мониторы, границы окон, курсор</td></tr>
+<tr><td><code>UdpApiSubscriptions.ahk</code></td><td>197</td><td>подписка на смену активного приложения (<code>subscribe|context</code>), хук <code>SetWinEventHook</code></td></tr>
+<tr><td><code>UdpApiTrace.ahk</code></td><td>~560</td><td>отчёт <code>@trace</code> по шагам макроса: окно, фокус, курсор, события WinAPI (<a href="#trace">раздел 15</a>)</td></tr>
+<tr><td><code>UdpApiWinExt.ahk</code></td><td>~900</td><td>расширенный WinAPI (необязательный): дерево элементов, wait_window, мониторы, снимок окна, Z-порядок, ЦП</td></tr>
+<tr><td><code>UdpApiHold.ahk</code></td><td>447</td><td>зажатые клавиши и кнопки мыши между макросами, напоминание <code>@held</code>, автоотпускание (<a href="#hold">раздел 12</a>)</td></tr>
+<tr><td><code>UdpApiJson.ahk</code>, <code>UdpApiPath.ahk</code>, <code>UdpApiNet.ahk</code></td><td>280 / 62 / 38</td><td>JSON, нормализация путей, отправка пакетов</td></tr>
+<tr><td><code>UdpApiServerSettings.ahk</code>, <code>UdpApiLogs.ahk</code>, <code>UdpApiKeyDialog.ahk</code></td><td>216 / 87 / 192</td><td>настройки сервера, журналы, диалоги мастер-пароля</td></tr>
+</table></div>
+<div class="warn"><code>UdpApiCore.ahk</code> подключает модули через <code>#Include *i</code>: «если файла нет, молча пропустить». Поэтому нехватка файла проявится не при запуске, а позже, ошибкой «variable has not been assigned a value». Все 18 файлов должны лежать в <code>Modules\UDP_pp\</code>. Исключения — <code>UdpApiSubscriptions.ahk</code> и <code>UdpApiHold.ahk</code>: они подключены без <code>*i</code> (<code>UdpApiTrace.ahk</code> необязателен: без него просто нет <code>@trace</code>), и если их нет, AutoHotkey сообщит об этом сразу при запуске.</div>
+
+<h2 id="start">2. Запуск и состояния</h2>
+<ul>
+<li>Включение: <code>UdpApiEnabled</code> в <code>[Settings]</code> главного <code>settings.ini</code>. Нет ключа — включено; выключает только <code>0</code>.</li>
+<li><code>Startup()</code> загружает <code>Clients\udp_server.json</code>, проверяет <code>Clients\clients.bin</code> и выбирает состояние.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Состояние</th><th>Когда</th><th>Что происходит</th></tr>
+<tr><td><code>no_clients</code></td><td>файла <code>clients.bin</code> нет</td><td>сокеты закрыты</td></tr>
+<tr><td><code>unsupported</code></td><td>неизвестный формат</td><td>диалог: создать новый или остаться заблокированным</td></tr>
+<tr><td><code>locked</code></td><td>файл есть, пароль не введён</td><td>сокеты закрыты, пакеты не принимаются</td></tr>
+<tr><td><code>unlocked</code></td><td>пароль принят</td><td>по одному сокету на порт каждого клиента</td></tr>
+</table></div>
+<ul>
+<li><code>Lock()</code> останавливает текущий макрос, очищает очередь, закрывает сокеты, сбрасывает сессии, лимиты, список клиентов и кэш ключа.</li>
+<li>Автоблокировка: <code>AutoLockMinutes</code> (0 — выкл.). Не срабатывает, пока идёт макрос, очередь непуста или открыто окно редактора. Отсчёт идёт от последнего принятого пакета сессии.</li>
+</ul>
+
+<h2 id="net">3. Сеть</h2>
+<ul>
+<li>Сокет привязан к <code>127.0.0.1</code> (<code>UdpApiCore.ahk</code>, <code>_OpenSocket</code>): снаружи сервер недоступен.</li>
+<li>Порт у каждого клиента свой. При создании берётся первый свободный начиная с <b>34600</b>.</li>
+<li>Токен передаётся в <code>AUTH</code> открытым текстом. Шифрования сети нет, поэтому не выставляйте сервер за пределы loopback (проброс портов, прокси) без шифрованного туннеля.</li>
+<li>Токен сравнивается обычным <code>==</code>, не за постоянное время. Для loopback это несущественно.</li>
+</ul>
+
+<h2 id="proto">4. Протокол</h2>
+<div class="tw"><table>
+<tr><th>Параметр</th><th>Значение</th></tr>
+<tr><td>Транспорт</td><td>UDP, UTF-8, поля через <code>|</code></td></tr>
+<tr><td>Входящий пакет</td><td>не больше <code>MaxPacketSize</code> (8192 байта), иначе отбрасывается и пишется <code>packet_too_large</code></td></tr>
+<tr><td>Типы</td><td>только <code>AUTH</code> и <code>SESS</code> (регистр не важен)</td></tr>
+</table></div>
+<pre><code>Клиент                                          Сервер
+AUTH|имя|токен|порт|reqId|1            ───▶     (ровно 6 полей, версия = 1, порт совпадает с портом сокета)
+                                       ◀───     OK|reqId|session|sessionId          (sessionId — 64 hex)
+SESS|sessionId|reqId|1⏎КОМАНДА|арг…    ───▶     (⏎ — перевод строки \n)
+                                       ◀───     OK|reqId|… | ERR|reqId|код|текст | PONG|reqId|время</code></pre>
+<div class="danger"><b>Тело команды отделяется от заголовка переводом строки.</b> Если его нет, тело пустое, и сервер не отвечает вообще. Вариант <code>SESS|…|1|MACRO|…</code> в одну строку не работает.</div>
+<p>Пока клиент держит клавиши или кнопки зажатыми, к каждому ответу ему добавляется последняя строка <code>@held=Ctrl:12s,LButton:3s</code> (<a href="#hold">раздел 12</a>).</p>
+<h3>Когда сервер молчит</h3>
+<p>Ответа нет, только запись в <code>Clients\logs\security.log</code> (<code>source=network</code>):</p>
+<div class="tw"><table>
+<tr><th>Ситуация</th><th>Причина в журнале</th></tr>
+<tr><td>сервер заблокирован</td><td><code>server_locked_packet</code></td></tr>
+<tr><td>в заголовке меньше 3 полей; неизвестный тип</td><td><code>bad_header</code>, <code>unknown_type</code></td></tr>
+<tr><td><code>AUTH</code>: не 6 полей, версия не <code>1</code>, порт не совпал, неверные имя/токен</td><td><code>auth_wrong_field_count</code>, <code>unsupported_version</code>, <code>port_mismatch</code>, <code>auth_failed</code></td></tr>
+<tr><td><code>AUTH</code> чаще <code>AuthRateLimitPerMin</code> (60/мин) с одного <code>ip:порт</code></td><td><code>auth_rate_limited</code></td></tr>
+<tr><td><code>SESS</code>: меньше 4 полей; неизвестная или истёкшая сессия</td><td><code>sess_incomplete</code>, <code>invalid_session</code>, <code>session_expired</code></td></tr>
+<tr><td><code>SESS</code> без перевода строки (пустое тело)</td><td>— (записи нет)</td></tr>
+<tr><td>пакет больше 8192 байт</td><td><code>packet_too_large</code></td></tr>
+</table></div>
+<h3>Сессии, дедупликация, лимиты</h3>
+<ul>
+<li>Одна сессия на клиента: новый <code>AUTH</code> удаляет прежнюю. <code>sessionId</code> = SHA-256 от <code>имя|токен|порт|случайные 32 байта</code>.</li>
+<li>Время жизни — <code>session_timeout</code> клиента (3600 с) от последнего пакета; чистка раз в 5 с. Адрес и сокет сессии обновляются с каждым пакетом, поэтому клиент должен вести обмен с одного сокета.</li>
+<li>Дедупликация: ключ <code>sessionId|reqId</code>, хранятся последние 200 ответов; повтор получает тот же ответ без повторного выполнения. Ответ на макрос появляется в кэше только после выполнения, поэтому повтор макроса во время работы ставит его в очередь второй раз.</li>
+<li>Лимит запросов клиента: токен-бакет, <code>rate_limit</code> запросов в секунду (10), пачка <code>rate_burst</code> (20). Превышение: <code>ERR|reqId|rate_limited|retry_after=NNNms</code>.</li>
+</ul>
+
+<h2 id="pipe">5. Путь запроса</h2>
+<ol>
+<li>Приём → размер → разблокирован ли сервер → заголовок → <code>AUTH</code> или <code>SESS</code>.</li>
+<li><code>SESS</code>: сессия, таймаут, лимит запросов, дедупликация, затем <code>Route</code>. Название команды приводится к нижнему регистру.</li>
+<li><b>Предусловие «контекст»</b> проверяется только у <code>macro</code>, <code>exec_key_client</code>, <code>exec_key_main</code>, <code>exec_mmf</code>, <code>screenshot</code>. Остальным командам (<code>GET</code>, <code>set_macro</code>, <code>set_binding</code>, <code>save_area</code>, <code>winapi</code>, <code>stop</code>) контекст не важен. Расписаний в этой версии нет. Для <code>subscribe</code>/<code>unsubscribe</code> предусловия не проверяются.</li>
+<li>Проверка права → конфликт с пользователем → проверка макроса → постановка в очередь (<a href="#macro">раздел 12</a>).</li>
+<li>Очередь раз в 100 мс выбирает следующий элемент, повторяет проверки (контекст, <code>exec_raw_macro</code>, активность пользователя) и запускает макрос. Ответ уходит по завершении.</li>
+</ol>
+
+<h2 id="perms">6. Права (35)</h2>
+<p>Права хранятся у клиента строчными буквами; проверка — точное совпадение. В окне редактора они раскрашены по риску (low / mid / high).</p>
+<div class="tw"><table>
+<tr><th>Группа</th><th>Право</th><th>Риск</th><th>Что открывает</th></tr>
+<tr><td rowspan="9">Выполнение макросов</td><td><code>exec_raw_macro</code></td><td>high</td><td><code>macro</code>; <b>обязательно для всех команд запуска</b> и для <code>stop</code></td></tr>
+<tr><td><code>exec_client_key</code></td><td>mid</td><td><code>exec_key_client</code></td></tr>
+<tr><td><code>exec_main_key</code></td><td>high</td><td><code>exec_key_main</code></td></tr>
+<tr><td><code>exec_mmf</code></td><td>high</td><td><code>exec_mmf</code>; вместе с <code>write_folders</code> — <code>set_macro</code></td></tr>
+<tr><td><code>system_commands</code></td><td>high</td><td>шаги <code>HotkeyReload</code>, <code>HotkeyOpenSettings</code>, <code>AddNewProfile</code>, <code>AddNewSubProfile</code></td></tr>
+<tr><td><code>filerun_admin</code></td><td>high</td><td>запуск файла с суффиксом <code>1</code>; без права суффикс заменяется на <code>0</code></td></tr>
+<tr><td><code>allow_override_user</code></td><td>high</td><td>макрос не отклоняется, когда пользователь сам работает мышью/клавиатурой</td></tr>
+<tr><td><code>interact_admin_windows</code></td><td>high</td><td>работа с окнами и точками клика над окнами администратора; в <code>winapi</code> — вместе с <code>winapi_commands</code> для <code>kill_process</code></td></tr>
+<tr><td><code>hold_keys</code></td><td>high</td><td>клавиши и кнопки мыши остаются зажатыми после макроса (до <code>MaxHoldMs</code>); без права всё зажатое отпускается в конце макроса (<a href="#hold">раздел 12</a>)</td></tr>
+<tr><td rowspan="3">Мышь</td><td><code>mouse_move</code></td><td>mid</td><td>шаги <code>Mouse(x,y)</code></td></tr>
+<tr><td><code>mouse_click</code></td><td>mid</td><td>кнопка в <code>Mouse(x,y,LButton)</code></td></tr>
+<tr><td><code>mouse_drag</code></td><td>mid</td><td>шаги <code>down</code>/<code>up</code></td></tr>
+<tr><td rowspan="4">Файлы и скриншоты</td><td><code>screenshot</code></td><td>low</td><td><code>screenshot</code>; вместе с <code>write_folders</code> — <code>save_area</code></td></tr>
+<tr><td><code>screenshot_screen</code> / <code>_window</code> / <code>_client</code></td><td>low</td><td>уточнение пространства снимка (<a href="#shot">раздел 11</a>)</td></tr>
+<tr><td><code>read_folders</code></td><td>low</td><td><code>get|folders</code>, <code>mmf</code>, <code>mmf_list</code>, <code>animations</code></td></tr>
+<tr><td><code>write_folders</code></td><td>mid</td><td><code>set_macro</code>, <code>save_area</code></td></tr>
+<tr><td rowspan="3">Привязки</td><td><code>read_client_bindings</code></td><td>low</td><td><code>get|client_bindings</code></td></tr>
+<tr><td><code>write_client_bindings</code></td><td>mid</td><td><code>set_binding</code></td></tr>
+<tr><td><code>read_main_bindings</code></td><td>low</td><td><code>get|main_bindings</code></td></tr>
+<tr><td rowspan="6">Информация о системе</td><td><code>get_context</code></td><td>low</td><td><code>get|context</code></td></tr>
+<tr><td><code>get_cursor_pos</code></td><td>low</td><td><code>get|cursor_pos</code></td></tr>
+<tr><td><code>get_processes</code></td><td>low</td><td>процессы (<code>get|processes</code>, <code>winapi|get_process_*</code>)</td></tr>
+<tr><td><code>get_services</code></td><td>low</td><td>службы</td></tr>
+<tr><td><code>get_system_info</code></td><td>low</td><td>сведения о системе</td></tr>
+<tr><td><code>subscribe_context</code></td><td>mid</td><td><code>subscribe</code> / <code>unsubscribe</code> на смену контекста (<a href="#subs">раздел 10</a>)</td></tr>
+<tr><td rowspan="5">WinAPI</td><td><code>winapi_window_read</code></td><td>low</td><td>чтение сведений об окнах</td></tr>
+<tr><td><code>winapi_window_control</code></td><td>mid</td><td>активировать, свернуть, развернуть, закрыть, переместить, изменить размер</td></tr>
+<tr><td><code>winapi_message</code></td><td>mid</td><td><code>send_message</code>, <code>post_message</code> (белый список сообщений)</td></tr>
+<tr><td><code>winapi_process_kill</code></td><td>high</td><td><code>kill_process</code></td></tr>
+<tr><td><code>winapi_commands</code></td><td>high</td><td>любая команда WinAPI (кроме <code>kill_process</code>: там ещё <code>interact_admin_windows</code>)</td></tr>
+<tr><td rowspan="3">Администрирование</td><td><code>list_clients</code></td><td>low</td><td><code>get|clients</code> (имя и порт)</td></tr>
+<tr><td><code>read_logs</code></td><td>low</td><td><code>get|logs|requests</code>, <code>errors</code></td></tr>
+<tr><td><code>read_security_logs</code></td><td>low</td><td><code>get|logs|security</code></td></tr>
+</table></div>
+<p class="small">Итого 35: макросы 9 (с <code>hold_keys</code>) + мышь 3 + файлы и скриншоты 6 (<code>screenshot</code>, три режимных, <code>read_folders</code>, <code>write_folders</code>) + привязки 3 + система 6 (с <code>subscribe_context</code>) + WinAPI 5 + администрирование 3. Точный список — <code>UdpApiPermissions.Table</code>; каждое право из него реально проверяется в коде.</p>
+<h3>Что нужно каждой команде</h3>
+<div class="tw"><table>
+<tr><th>Команда</th><th>Права</th><th>Контекст</th></tr>
+<tr><td><code>macro</code></td><td><code>exec_raw_macro</code></td><td>да</td></tr>
+<tr><td><code>exec_key_client</code></td><td><code>exec_client_key</code>, затем в общем обработчике ещё <code>exec_raw_macro</code></td><td>да</td></tr>
+<tr><td><code>exec_key_main</code></td><td><code>exec_main_key</code> + <code>exec_raw_macro</code></td><td>да</td></tr>
+<tr><td><code>exec_mmf</code></td><td><code>exec_mmf</code> + <code>exec_raw_macro</code></td><td>да</td></tr>
+<tr><td><code>set_macro</code></td><td><code>write_folders</code> + <code>exec_mmf</code></td><td>нет</td></tr>
+<tr><td><code>set_binding</code></td><td><code>write_client_bindings</code></td><td>нет</td></tr>
+<tr><td><code>screenshot</code></td><td><code>screenshot</code> (+ режимные)</td><td>да</td></tr>
+<tr><td><code>save_area</code></td><td><code>screenshot</code> + <code>write_folders</code></td><td>нет</td></tr>
+<tr><td><code>stop</code></td><td><code>exec_raw_macro</code></td><td>нет</td></tr>
+<tr><td><code>release</code>, <code>get|held</code></td><td>достаточно сессии (отпустить всегда безопасно)</td><td>нет</td></tr>
+<tr><td><code>winapi</code></td><td>по команде (<a href="#winapi">раздел 13</a>)</td><td>нет</td></tr>
+<tr><td><code>subscribe</code>, <code>unsubscribe</code></td><td><code>subscribe_context</code></td><td>нет</td></tr>
+<tr><td><code>queue_status</code>, <code>ping</code>, <code>get|permissions</code>, <code>stats</code>, <code>api_version</code>, <code>capabilities</code>, <code>lock_state</code>, <code>server_info</code></td><td>достаточно сессии</td><td>нет</td></tr>
+</table></div>
+
+<h2 id="ctx">7. Контекст</h2>
+<ul>
+<li>Активный контекст — имя процесса активного окна строчными буквами (<code>firefox.exe</code>) либо <code>desktop</code> (классы <code>DesktopWindowClasses</code>: <code>Progman,WorkerW</code>, либо нет активного окна). Если процесс определить не удалось, строка пустая.</li>
+<li><code>context_mode = open</code> — любой контекст разрешён; <code>whitelist</code> — только тот, для которого есть включённое правило в <code>context_rules</code> (сравнение точное, имя пишите строчными).</li>
+<li>Клиентам с <code>whitelist</code> запрещены снимки пространства <code>screen</code> (<code>context_restricted</code>); <code>window</code> и <code>client</code> разрешены.</li>
+<li>Старое поле <code>allowed_contexts</code> при загрузке превращается в <code>whitelist</code>-правила. Остальные устаревшие поля (расписания, группы, гостевые токены, шифрование и т. п.) игнорируются и исчезают при следующем сохранении.</li>
+<li>Расписаний, переопределений прав по времени и приоритетов политик в этой версии нет: <code>CheckEffectivePermission</code> просто проверяет право клиента.</li>
+</ul>
+
+<h2 id="cmds">8. Команды</h2>
+<p>Формат тела: <code>КОМАНДА|арг1|арг2…</code>. Регистр названия не важен.</p>
+<div class="tw"><table>
+<tr><th>Команда</th><th>Аргументы</th><th>Успешный ответ</th></tr>
+<tr><td><code>ping</code></td><td>—</td><td><code>PONG|reqId|yyyy-MM-dd HH:mm:ss</code></td></tr>
+<tr><td><code>macro</code></td><td>текст макроса</td><td><code>OK|reqId|done|elapsed=Nms|waited=Nms</code></td></tr>
+<tr><td><code>exec_key_client</code></td><td><code>ключ|арг1|арг2…</code></td><td>как у <code>macro</code></td></tr>
+<tr><td><code>exec_key_main</code></td><td><code>ключ</code></td><td>как у <code>macro</code></td></tr>
+<tr><td><code>exec_mmf</code></td><td><code>имя[.mmf]</code> из <code>Clients\&lt;имя&gt;\Macros</code></td><td>как у <code>macro</code></td></tr>
+<tr><td><code>set_macro</code></td><td><code>имя|номер|всего|данные</code></td><td><code>chunk_received|N/M</code>, после последнего <code>saved|путь</code></td></tr>
+<tr><td><code>set_binding</code></td><td><code>секция|ключ|значение</code></td><td><code>binding_saved</code></td></tr>
+<tr><td><code>screenshot</code></td><td>см. <a href="#shot">раздел 11</a></td><td>путь или JSON</td></tr>
+<tr><td><code>save_area</code></td><td><code>x1,y1,x2,y2|имя</code></td><td><code>OK|reqId|путь\MouseImages\имя.png</code></td></tr>
+<tr><td><code>stop</code></td><td>—</td><td><code>OK|reqId|stopped</code> (останавливает текущий макрос любого клиента и отпускает то, что зажато у вызвавшего)</td></tr>
+<tr><td><code>release</code></td><td><code>all</code> или имя клавиши/кнопки</td><td><code>OK|reqId|released|Ctrl,LButton</code>; не зажато — <code>not_held</code> (<a href="#hold">раздел 12</a>)</td></tr>
+<tr><td><code>queue_status</code></td><td>—</td><td><code>OK|reqId|{"queue_size":N,"current":"имя клиента"}</code></td></tr>
+<tr><td><code>get</code></td><td>см. <a href="#get">раздел 9</a></td><td>—</td></tr>
+<tr><td><code>winapi</code></td><td><code>команда|арг…</code></td><td>см. <a href="#winapi">раздел 13</a></td></tr>
+<tr><td><code>subscribe</code> / <code>unsubscribe</code></td><td><code>context[|exe[|enter|leave|any]]</code></td><td><code>subscribed|context|exe|режим</code> / <code>unsubscribed|…</code>; далее <code>EVENT</code> (<a href="#subs">раздел 10</a>)</td></tr>
+</table></div>
+<ul>
+<li><code>exec_key_client</code>: ключ ищется в <code>Clients\&lt;имя&gt;\settings.ini</code> по секциям <code>exe : подпрофиль</code> → <code>exe</code> → <code>default</code>; подстановка <code>{arg}</code>, <code>{arg1}…{arg9}</code>.</li>
+<li><code>exec_key_main</code> берёт значение у <code>TargetResolver.Resolve</code> (как при обычном нажатии), с его побочными эффектами, в том числе продвижением циклов <code>ActionCycler</code>.</li>
+<li><code>set_macro</code>: имя без <code>\ / : ..</code> (<code>bad_name</code>), размер ≤ <code>MaxMmfSize</code> (1 МБ, <code>too_large</code>), куски с 1; из-за лимита пакета 8192 байта режьте файл на куски заметно меньше. Файл перезаписывается после получения последнего куска.</li>
+<li><code>exec_mmf</code> оборачивает содержимое файла в <code>MacroInline(…)</code> и далее — как обычный макрос.</li>
+</ul>
+
+<h2 id="get">9. GET</h2>
+<div class="tw"><table>
+<tr><th>Запрос</th><th>Право</th><th>Ответ</th></tr>
+<tr><td><code>get|context</code></td><td><code>get_context</code></td><td>JSON: <code>window</code>, <code>profile</code>, <code>sub_profile</code>, <code>raw_context</code>, <code>hwnd</code></td></tr>
+<tr><td><code>get|cursor_pos</code></td><td><code>get_cursor_pos</code></td><td>JSON: блоки <code>screen</code>, <code>window</code>, <code>client</code> (в каждом <code>x, y, x_neg, y_neg, x_pct, y_pct</code>) и <code>active_window</code> (имя exe)</td></tr>
+<tr><td><code>get|permissions</code></td><td>—</td><td>текст: права через <code>", "</code></td></tr>
+<tr><td><code>get|folders[|macros|mouseimages]</code></td><td><code>read_folders</code></td><td>пути файлов, по одному в строке</td></tr>
+<tr><td><code>get|mmf|имя</code></td><td><code>read_folders</code></td><td>содержимое файла</td></tr>
+<tr><td><code>get|mmf_list</code></td><td><code>read_folders</code></td><td>JSON-массив <code>{file, size, modified}</code></td></tr>
+<tr><td><code>get|animations</code></td><td><code>read_folders</code></td><td>имена <code>*.anim</code></td></tr>
+<tr><td><code>get|client_bindings|…</code></td><td><code>read_client_bindings</code></td><td>привязки из <code>Clients\&lt;имя&gt;\settings.ini</code></td></tr>
+<tr><td><code>get|main_bindings|…</code></td><td><code>read_main_bindings</code></td><td>привязки главного профиля</td></tr>
+<tr><td><code>get|logs|requests</code>, <code>errors</code>[<code>|all|last_N|фильтр</code>]</td><td><code>read_logs</code></td><td>строки журнала клиента (см. <a href="#logs">раздел 17</a>)</td></tr>
+<tr><td><code>get|logs|security</code> (<code>unauthorized</code>)</td><td><code>read_security_logs</code></td><td>строки <code>security.log</code></td></tr>
+<tr><td><code>get|stats</code></td><td>—</td><td>JSON: <code>macros_executed</code>, <code>errors_count</code>, <code>avg_latency_ms</code>, <code>session_duration_sec</code> (по текущей сессии)</td></tr>
+<tr><td><code>get|api_version</code></td><td>—</td><td><code>{"api_version":"2.1","server":"MouseMacros UDP API"}</code></td></tr>
+<tr><td><code>get|capabilities</code></td><td>—</td><td>JSON-флаги: <code>master_key</code>, <code>semantic_keys</code>, <code>cursor_screenshot</code>, <code>screenshot_context_restrictions</code>, <code>winapi</code>, <code>context_subscriptions</code>, <code>hold_keys</code></td></tr>
+<tr><td><code>get|held</code></td><td>—</td><td>JSON: <code>{"held":[{"key":"Ctrl","kind":"key","sec":12},{"key":"LButton","kind":"mouse","sec":3}],"max_hold_ms":180000}</code></td></tr>
+<tr><td><code>get|lock_state</code></td><td>—</td><td>JSON: <code>state</code>, <code>has_clients_file</code>, <code>format</code>, <code>clients_loaded</code></td></tr>
+<tr><td><code>get|server_info</code></td><td>—</td><td>JSON: <code>uptime_sec</code> (время с запуска системы), <code>clients</code>, <code>sessions</code>, <code>queue_size</code>, <code>state</code></td></tr>
+<tr><td><code>get|clients</code></td><td><code>list_clients</code></td><td>JSON-массив <code>{name, port}</code></td></tr>
+<tr><td><code>get|processes|services[|фильтр…]</code>, <code>get|system_info</code></td><td><code>get_processes</code> / <code>get_services</code> / <code>get_system_info</code> или <code>winapi_commands</code></td><td>JSON</td></tr>
+</table></div>
+<p class="small">Неизвестная цель: <code>ERR|reqId|unknown_get|Unknown GET target: …</code>. Предусловий контекста у GET нет. В <code>capabilities</code> нет <code>encryption</code>, <code>admin_crud</code> и т. п.: этих функций нет.</p>
+
+<h2 id="subs">10. Подписка на смену контекста</h2>
+<p>Клиент может получать событие, когда меняется активное приложение (по exe). Подпрофили и вкладки в событие не входят: полную картину (exe + подпрофиль) отдаёт одиночный запрос <code>get|context</code>.</p>
+<pre><code>subscribe|context                      все переключения
+subscribe|context|chrome.exe           активным стало chrome.exe     (то же, что |enter)
+subscribe|context|chrome.exe|enter     активным стало chrome.exe
+subscribe|context|chrome.exe|leave     chrome.exe перестало быть активным
+subscribe|context|chrome.exe|any       и вход, и выход
+unsubscribe|context[|exe[|режим]]      те же параметры</code></pre>
+<pre><code>← OK|reqId|subscribed|context|chrome.exe|enter
+← EVENT|context_changed|{"seq":1,"from":"","to":"chrome.exe","initial":1}     (сразу после подписки, если подходит)
+← EVENT|context_changed|{"seq":2,"from":"explorer.exe","to":"chrome.exe","initial":0}</code></pre>
+<ul>
+<li><b>Право:</b> <code>subscribe_context</code> (риск mid). У существующих клиентов его нужно выдать в редакторе.</li>
+<li><b>Значения <code>from</code>/<code>to</code>:</b> имя exe строчными (<code>firefox.exe</code>), <code>desktop</code> (рабочий стол или нет активного окна) либо пустая строка, если процесс определить не удалось. Системные окна (панель задач, меню «Пуск») — тоже смена активного окна; для них придёт их exe (например, <code>explorer.exe</code>).</li>
+<li><b>Режим:</b> <code>enter</code> — <code>to</code> равно exe, <code>leave</code> — <code>from</code> равно exe, <code>any</code> — любое из двух. Без exe подписка получает все переключения.</li>
+<li><b><code>seq</code></b> — счётчик событий <i>этой подписки</i>, с 1. Пропуск номера означает потерянный UDP-пакет: клиент должен перечитать состояние через <code>get|context</code>. <code>initial = 1</code> — «текущее состояние», а не переключение. Булевы поля JSON передаются числами 0/1.</li>
+<li><b>Срок жизни:</b> подписка живёт вместе с сессией (новый <code>AUTH</code>, истечение сессии и блокировка сервера её снимают). Отдельного срока в один час, как раньше, нет.</li>
+<li><b>Лимит:</b> <code>MaxSubscriptionsPerClient</code> (10; <code>subscription_limit</code>). Повтор той же пары exe+режим — <code>already_subscribed</code>; снять несуществующую — <code>not_subscribed</code>; другой тип подписки — <code>unknown_event</code>.</li>
+<li><b>Как ловится смена:</b> хук <code>SetWinEventHook(EVENT_SYSTEM_FOREGROUND)</code>, без опроса. Хук ставится при первой подписке и снимается, когда подписок не осталось (или при блокировке). После срабатывания ждём <code>ContextDebounceMs</code> (150 мс) тишины и сравниваем с прошлым состоянием: промежуточные окна при Alt+Tab событий не дают.</li>
+<li>События уходят на адрес и сокет сессии напрямую и не подменяют ответ на запрос в кэше дедупликации.</li>
+</ul>
+
+<h2 id="shot">11. Скриншоты</h2>
+<div class="note">Снимок сохраняется в <code>Clients\&lt;имя&gt;\cache\…png</code> на машине сервера, клиент получает <b>путь к файлу</b>, а не картинку. Расширение и формат — PNG. Хранятся последние <code>cache_screens</code> файлов (20), старые удаляются (чистка по маске <code>*.png</code>; ≤ 0 — не чистить).</div>
+<pre><code>screenshot|full
+screenshot|window
+screenshot|client
+screenshot|area|x1,y1,x2,y2[|screen|window|client]
+screenshot|cursor|якорь[|размер[|пространство]]</code></pre>
+<ul>
+<li><b>Ответ.</b> <code>full</code> и <code>area</code> без пространства: <code>OK|reqId|путь</code>. Остальные: JSON <code>{path, mode, space, anchor, requested_size, actual_x, actual_y, actual_width, actual_height, was_clipped, was_shifted}</code>. Различать: после <code>OK|reqId|</code> идёт <code>{</code> — JSON, иначе путь.</li>
+<li><b>Якорь</b> (<code>cursor</code>): <code>0</code> курсор в центре; <code>1</code> курсор — левый верхний угол; <code>2</code> — правый верхний; <code>3</code> — правый нижний; <code>4</code> — левый нижний.</li>
+<li><b>Размер:</b> <code>800</code> (квадрат), <code>800,600</code>, <code>800x600</code>, <code>50%</code>, <code>50%,30%</code>, <code>800,50%</code>. Пустой — лимит клиента, а без лимитов весь монитор. Третий аргумент можно пропустить: если он <code>screen</code>/<code>window</code>/<code>client</code>, он считается пространством.</li>
+<li><b>Пространство</b> по умолчанию <code>screen</code>: проценты считаются от монитора под курсором (<code>ScreenshotCursorSpaceMode = virtual</code> — от всего виртуального экрана).</li>
+<li><b>Лимиты.</b> Клиентские <code>screenshot_cursor_max_width/height</code> (с единицей <code>px</code> или <code>pct</code>) и серверные <code>ScreenshotCursorMaxWidth/Height</code> (4096), <code>ScreenshotCursorMaxPercent</code> (100). Превышение обрезается, <code>was_clipped=true</code>. Выходящая за границы область сдвигается внутрь (<code>was_shifted</code>), а если не помещается, уменьшается.</li>
+<li><b>Права.</b> <code>screenshot</code> обязателен; если у клиента есть хотя бы одно из <code>screenshot_screen/_window/_client</code>, то для нужного пространства нужно соответствующее. Для <code>window</code>/<code>client</code> нужно активное окно (<code>no_active_window</code>).</li>
+<li><code>save_area</code> сохраняет область в <code>Clients\&lt;имя&gt;\MouseImages\имя.png</code>.</li>
+</ul>
+
+<h2 id="macro">12. Макросы, очередь, удержание</h2>
+<h3>Проверка макроса</h3>
+<ol>
+<li>Подстановка аргументов; текст в двойных кавычках заменяется маркерами, как в основном движке.</li>
+<li><b>Запуск файла</b> (<code>'путь' 0/1</code>): нельзя смешивать с другими шагами (<code>filerun_mixed</code>). Файл должен быть доверенным по SHA-256 (<code>TrustStore</code>), иначе <code>untrusted_filerun</code> — <b>для всех клиентов</b>, права-исключения нет. Суффикс <code>1</code> без <code>filerun_admin</code> заменяется на <code>0</code>.</li>
+<li>Завершающие маркеры бесконечного повтора <code>[N x -1]</code>, <code>[N x 0]</code>, <code>[0]</code>, <code>[-1]</code> запрещены (<code>forbidden_loop</code>).</li>
+<li><code>blocked_keys</code>: любой шаг, содержащий запрещённую подстроку (регистр не важен), даёт <code>blocked_key</code>.</li>
+<li>Мышь: <code>Mouse(</code> требует <code>mouse_move</code>/<code>mouse_click</code>/<code>mouse_drag</code>; <code>down</code>/<code>up</code> — только <code>mouse_drag</code>. Если есть только <code>mouse_move</code>, кнопки из <code>Mouse(x,y,LButton)</code> вырезаются (в <code>security.log</code> — <code>mouse_clicks_stripped</code>).</li>
+<li>Системные шаги требуют <code>system_commands</code>.</li>
+<li>Активное окно администратора блокирует макрос (<code>admin_window</code>), как и клик над таким окном (<code>admin_window_at_point</code>), если нет <code>interact_admin_windows</code>.</li>
+<li>Если пользователь только что двигал мышь/жал клавиши (<code>UserIdleMs</code>, 500 мс) и нет <code>allow_override_user</code> — <code>user_active</code>.</li>
+</ol>
+<h3>Очередь</h3>
+<ul>
+<li><code>QueueMax</code> (10; переполнение — <code>queue_full</code>), ожидание до <code>QueueTimeoutMs</code> (30 с; <code>queue_timeout</code>), пауза между макросами <code>QueueDelayMs</code> (100 мс).</li>
+<li>Выбор: больший <code>priority</code> клиента выигрывает. Клиентам с <code>priority = 0</code> и <code>priority_quota &gt; 0</code> гарантируется доля запусков (каждый ⌊100 / квота⌋-й выбор).</li>
+<li>Перед запуском повторно проверяются контекст (<code>context_not_allowed</code>), право <code>exec_raw_macro</code> (<code>policy_denied</code>) и активность пользователя.</li>
+<li>Выполнение ограничено <code>MacroTimeoutMs</code> (30 с), затем принудительная остановка и <code>macro_timeout</code>. <code>stop</code> и блокировка сервера тоже останавливают текущий макрос.</li>
+<li>Следящей за окном UAC логики в этой версии нет: ключа <code>uac_*</code> и ответа <code>note:uac_auto_approved</code> не существует.</li>
+</ul>
+<h3 id="hold">Удержание клавиш и кнопок между макросами</h3>
+<p>Макрос может оставить клавишу или кнопку мыши зажатой, а отпустить её — один из следующих. Так ИИ делает перетаскивание и работу с модификаторами по шагам, глядя на экран между ними:</p>
+<pre><code>→ screenshot|full                         ← OK|r1|…\cache\shot1.png
+→ macro|Mouse(200,300,LButton,down)       ← OK|r2|done|elapsed=40ms|waited=0ms
+                                            @held=LButton:0s
+→ screenshot|full                         ← OK|r3|…\cache\shot2.png
+                                            @held=LButton:2s
+→ macro|Mouse(600,300)                    ← OK|r4|done|…
+                                            @held=LButton:5s
+→ macro|Mouse(600,300,LButton,up)         ← OK|r5|done|…              (строки @held больше нет)</code></pre>
+<ul>
+<li><b>Что считается зажатым.</b> Клавиши из <code>(клавиша)down</code>, в том числе сочетания (<code>(Ctrl+Shift)down</code>) и <code>(LButton)down</code>; кнопки мыши, которые макрос оставил нажатыми через <code>Mouse(…,down)</code> (до макроса кнопка была отпущена, после — нажата). Отпускаются <code>(клавиша)up</code>, <code>Mouse(…,up)</code> или командой <code>release</code>. Работает и внутри <code>exec_key_*</code>/<code>exec_mmf</code>: это тот же путь, что у <code>macro</code>.</li>
+<li><b>Право <code>hold_keys</code></b> (high). Без него всё, что макрос зажал, отпускается в его конце, как раньше; теперь это касается и кнопок <code>Mouse(…,down)</code>, которые раньше оставались зажатыми бесконтрольно. Для <code>down</code>/<code>up</code> у мыши по-прежнему нужно <code>mouse_drag</code>.</li>
+<li><b>Напоминание.</b> Пока у клиента что-то зажато, к <b>каждому</b> ответу ему (<code>OK</code>, <code>ERR</code>, <code>PONG</code>, скриншоты, ответы на запросы во время чужого макроса) добавляется последняя строка <code>@held=имя:секунды,…</code> (секунды — с момента зажатия). Нет строки — ничего не зажато. В кэше дедупликации ответ хранится без строки, при повторе она пересчитывается. События <code>EVENT</code> её не несут. Клиенты без <code>hold_keys</code> её не видят: у них ничего не остаётся зажатым.</li>
+<li><b>Команды:</b> <code>get|held</code> (JSON с секундами и <code>max_hold_ms</code>), <code>release|all</code>, <code>release|&lt;имя&gt;</code> (регистр не важен). Права не нужны.</li>
+<li><b>Смена активного окна ничего не отпускает</b>, иначе не перетащить файл из одного окна в другое. Другие клиенты и сам пользователь работают при зажатом — это надо учитывать.</li>
+</ul>
+<p>Сервер отпускает сам. Клиенту с <code>hold_keys</code> приходит <code>EVENT|hold_released|{"keys":["LButton"],"reason":"timeout"}</code>, в <code>requests.log</code> клиента — строка <code>HOLD_RELEASED: имена (причина)</code>:</p>
+<div class="tw"><table>
+<tr><th><code>reason</code></th><th>Когда</th></tr>
+<tr><td><code>timeout</code></td><td>держится дольше <code>MaxHoldMs</code> (по умолчанию 180000 = 3 мин; 0 — без лимита). Проверка раз в секунду, но не во время макроса этого клиента</td></tr>
+<tr><td><code>user_stop</code></td><td>триггер слоя (<code>la</code>, <code>lb</code>…), пункт трея «Остановить все макросы», перезапуск — всё, что вызывает <code>InputRouter.StopAllRunningMacros()</code>. Заодно останавливается текущий UDP-макрос. Отпускается у всех клиентов</td></tr>
+<tr><td><code>stop</code></td><td>команда <code>stop</code> этого клиента</td></tr>
+<tr><td><code>macro_stopped</code></td><td>макрос прерван: ошибка, <code>macro_timeout</code>, <code>stop</code>, неудачный <code>Mouse()</code> по картинке</td></tr>
+<tr><td><code>session_replaced</code>, <code>session_expired</code></td><td>новый <code>AUTH</code> этого клиента; сессия истекла</td></tr>
+<tr><td><code>server_lock</code>, <code>clients_reloaded</code>, <code>server_stop</code></td><td>блокировка сервера, перечитывание клиентов, остановка сервера</td></tr>
+</table></div>
+<p class="small">При выходе из программы отпускается всё, без события. Устройство: UDP-макрос выполняется через <code>MacroEngine.Execute</code> без отпускания в конце; перед макросом список зажатого подставляется в <code>st.macroHeldKeys</code>, после — забирается обратно; кнопки мыши сравниваются по <code>GetKeyState</code> до и после. В <code>StopAllRunningMacros</code> модуль встраивается через <code>DefineProp</code> при первом UDP-макросе, файлы ядра не меняются.</p>
+
+<h2 id="winapi">13. WinAPI</h2>
+<p>Формат: <code>winapi|команда|арг…</code>; идентификатор окна — десятичный <code>hwnd</code>. Нужного права нет — <code>ERR|reqId|no_permission|winapi permission required for команда</code>; сбой исполнения — <code>winapi_error</code>; неизвестная команда — <code>unknown_winapi</code>.</p>
+<div class="tw"><table>
+<tr><th>Команда</th><th>Аргументы</th><th>Право (либо <code>winapi_commands</code>)</th></tr>
+<tr><td><code>window_activate</code>, <code>window_minimize</code>, <code>window_maximize</code>, <code>window_restore</code>, <code>window_close</code></td><td><code>hwnd</code></td><td><code>winapi_window_control</code></td></tr>
+<tr><td><code>window_move</code> / <code>window_resize</code></td><td><code>hwnd|x|y</code> / <code>hwnd|ширина|высота</code></td><td><code>winapi_window_control</code></td></tr>
+<tr><td><code>get_window_info</code>, <code>get_window_text</code></td><td><code>hwnd</code></td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_window_list</code>, <code>get_foreground_window</code></td><td>—</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_window_at_point</code></td><td><code>x|y</code></td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>send_message</code>, <code>post_message</code></td><td><code>hwnd|msg|wParam|lParam</code>; разрешены только <code>0x0010 0x0112 0x000C 0x000E 0x000F 0x0085 0x0086</code></td><td><code>winapi_message</code></td></tr>
+<tr><td><code>get_processes</code>, <code>get_process_list</code>, <code>get_process_info</code></td><td><code>фильтр[|лимит|смещение]</code> / <code>pid</code></td><td><code>get_processes</code></td></tr>
+<tr><td><code>get_services</code>, <code>get_service_list</code>, <code>get_service_info</code>, <code>get_service_status</code></td><td><code>фильтр[|лимит|смещение]</code> / <code>имя</code></td><td><code>get_services</code></td></tr>
+<tr><td><code>get_system_info</code></td><td>—</td><td><code>get_system_info</code></td></tr>
+<tr><td><code>kill_process</code></td><td><code>pid</code></td><td><code>winapi_process_kill</code>, либо <code>winapi_commands</code> + <code>interact_admin_windows</code></td></tr>
+</table></div>
+<p class="small">Списки: по умолчанию 200 записей, максимум 1000. Команды управления окнами не проверяют контекст и повышенность окна.</p>
+
+<h2 id="client">14. Поля клиента</h2>
+<p>Хранятся в <code>Clients\clients.bin</code> (JSON под мастер-паролем). «При создании» — значения нового клиента в редакторе; «нет поля» — что подставляется при загрузке, если поля в файле нет.</p>
+<div class="tw"><table>
+<tr><th>Поле</th><th>При создании</th><th>Нет поля</th><th>Смысл</th></tr>
+<tr><td><code>name</code>, <code>token</code>, <code>port</code></td><td>обязательны</td><td>клиент отбрасывается</td><td>имя (регистр важен), токен, порт</td></tr>
+<tr><td><code>priority</code> / <code>priority_quota</code></td><td>50 / 10</td><td><b>0 / 0</b></td><td>приоритет в очереди; доля для приоритета 0</td></tr>
+<tr><td><code>permissions</code></td><td><code>get_context</code>, <code>get_cursor_pos</code></td><td>то же</td><td>права</td></tr>
+<tr><td><code>blocked_keys</code></td><td>[]</td><td>[]</td><td>запрещённые подстроки в шагах макроса</td></tr>
+<tr><td><code>dir</code>, <code>dir_cache_screen</code>, <code>log_dir</code></td><td><code>Clients\&lt;имя&gt;</code>, <code>…\cache</code>, <code>…\logs</code></td><td>то же</td><td>папки клиента (относительные считаются от папки скрипта)</td></tr>
+<tr><td><code>session_timeout</code></td><td>3600</td><td>3600</td><td>секунд бездействия до конца сессии</td></tr>
+<tr><td><code>cache_screens</code></td><td>20</td><td>20</td><td>сколько снимков хранить</td></tr>
+<tr><td><code>allow_override_user</code></td><td>false</td><td>false</td><td>игнорировать активность пользователя</td></tr>
+<tr><td><code>rate_limit</code> / <code>rate_burst</code></td><td>10 / 20</td><td>10 / 20</td><td>запросов в секунду / пачка (≤ 0 — без лимита)</td></tr>
+<tr><td><code>context_mode</code>, <code>context_rules</code></td><td><code>open</code>, []</td><td>то же</td><td>см. <a href="#ctx">раздел 7</a></td></tr>
+<tr><td><code>screenshot_cursor_max_width/height</code>, <code>…_width_unit/_height_unit</code></td><td>0, 0, <code>px</code>, <code>px</code></td><td>то же</td><td>лимиты <code>screenshot|cursor</code></td></tr>
+</table></div>
+<div class="warn">Значения по умолчанию при создании (50/10) и при отсутствии поля в файле (0/0) разные: после ручной правки JSON клиент без <code>priority</code> окажется в «квотируемых».</div>
+
+<h2 id="settings">15. Настройки сервера (<code>Clients\udp_server.json</code>)</h2>
+<p>Старые ключи <code>UdpApi*</code> из главного <code>settings.ini</code> при загрузке переносятся сюда. Ключи используются сервером или окном редактора.</p>
+<div class="tw"><table>
+<tr><th>Ключ</th><th>По умолчанию</th><th>Смысл</th></tr>
+<tr><td><code>QueueMax</code> / <code>QueueDelayMs</code> / <code>QueueTimeoutMs</code></td><td>10 / 100 / 30000</td><td>очередь макросов</td></tr>
+<tr><td><code>MacroTimeoutMs</code></td><td>30000</td><td>максимум выполнения макроса</td></tr>
+<tr><td><code>UserIdleMs</code></td><td>500</td><td>окно «пользователь активен» (0 — не проверять)</td></tr>
+<tr><td><code>MaxPacketSize</code></td><td>8192</td><td>максимум входящего пакета</td></tr>
+<tr><td><code>MaxMmfSize</code></td><td>1048576</td><td>максимум файла <code>.mmf</code></td></tr>
+<tr><td><code>AuthRateLimitPerMin</code></td><td>60</td><td>попыток <code>AUTH</code> в минуту с одного <code>ip:порт</code> (0 — без лимита)</td></tr>
+<tr><td><code>KeyIterations</code></td><td>100000</td><td>итерации PBKDF2 для нового <code>clients.bin</code></td></tr>
+<tr><td><code>AutoLockMinutes</code></td><td>0</td><td>автоблокировка (0 — выкл.)</td></tr>
+<tr><td><code>SecurityLogMaxMb</code></td><td>10</td><td>порог ротации журналов (<code>.old</code>)</td></tr>
+<tr><td><code>LogDir</code></td><td>пусто</td><td>читает только окно редактора; сервер пишет журналы в <code>Clients\logs</code> и в <code>log_dir</code> клиентов</td></tr>
+<tr><td><code>ContextDebounceMs</code></td><td>150</td><td>пауза тишины после смены активного окна перед отправкой события</td></tr>
+<tr><td><code>MaxSubscriptionsPerClient</code></td><td>10</td><td>подписок на клиента (0 — без лимита)</td></tr>
+<tr><td><code>ScreenshotCursor</code></td><td>1</td><td>рисовать указатель мыши на скриншотах (команда <code>SCREENSHOT</code>); 0 — без указателя. Сам Windows при копировании экрана указатель не включает, сервер дорисовывает его по <code>GetCursorInfo</code>. Окно «Настройки UDP-сервера», вкладка «Безопасность»</td></tr>
+<tr><td><code>TraceLevel</code></td><td>2</td><td>отчёт <code>@trace</code> к ответам на макросы: 0 нет, 1 кратко, 2 по шагам (<a href="#trace">описание</a>). Поле в окне «Настройки UDP-сервера», вкладка «Безопасность»</td></tr>
+<tr><td><code>MaxHoldMs</code></td><td>180000</td><td>сколько клавиша или кнопка может оставаться зажатой (0 — без лимита). Есть в окне «Настройки UDP-сервера», вкладка «Безопасность»</td></tr>
+<tr><td><code>DesktopWindowClasses</code></td><td><code>Progman,WorkerW</code></td><td>классы окон рабочего стола</td></tr>
+<tr><td><code>ScreenshotCursorMaxWidth/Height/Percent</code>, <code>ScreenshotCursorSpaceMode</code></td><td>4096 / 4096 / 100, <code>monitor</code></td><td>серверные лимиты <code>screenshot|cursor</code></td></tr>
+<tr><td><code>GuiAlwaysOnTop</code>, <code>GuiWinX/Y/W/H</code></td><td>0, пусто, 0</td><td>положение и поведение окна редактора</td></tr>
+</table></div>
+
+<h3 id="trace">Отчёт по макросу: <code>@trace</code></h3>
+<p>В конце ответа на <code>MACRO</code> (и на <code>ERR</code> макроса: <code>exec_error</code>, <code>macro_timeout</code>) сервер добавляет последнюю строку <code>@trace={json}</code>. Она стоит после <code>@held</code>. Сервер отвечает «макрос дошёл до конца» даже когда ввод ушёл не туда, поэтому по <code>done</code> судить об эффекте нельзя: смотрите отчёт.</p>
+<div class="tw"><table>
+<tr><th>Поле</th><th>Смысл</th></tr>
+<tr><td><code>ran</code>, <code>ms</code></td><td>сколько шагов выполнено (с повторами цикла) и сколько заняло, мс</td></tr>
+<tr><td><code>win0</code>, <code>win1</code>, <code>changed</code></td><td>id окна с фокусом до макроса и после; <code>changed:1</code>, если окно или его заголовок изменились</td></tr>
+<tr><td><code>cur</code>, <code>under</code></td><td>позиция курсора после макроса и id окна под ним</td></tr>
+<tr><td><code>clip</code></td><td><code>1</code>: буфер обмена изменился (например, Ctrl+C реально что-то скопировал)</td></tr>
+<tr><td><code>warns</code></td><td><code>uipi:chrome.exe</code>: окно запущено от администратора, а сервер нет, поэтому ввод туда Windows блокирует молча. <code>uipi?</code>: определить повышение не удалось (защищённый процесс), возможна та же причина</td></tr>
+<tr><td><code>wins</code></td><td>таблица окон: <code>id</code>, <code>hwnd</code> (тот же, что в WINAPI-командах), <code>exe</code>, <code>pid</code>, <code>cls</code>, <code>title</code>, <code>r:[x,y,ширина,высота]</code> (рамка без теней), <code>lang</code> (раскладка: <code>0409</code> английская, <code>0419</code> русская), <code>elev</code>, и флаги <code>min</code>, <code>max</code>, <code>hung</code> (завис), <code>cloaked</code> (скрыто, например на другом рабочем столе), <code>disabled</code> (открыт модальный диалог)</td></tr>
+<tr><td><code>steps[]</code></td><td>по шагу: <code>n</code>, <code>ty</code> (тип), <code>a</code> (клавиша, координаты и т.п.; текст из <code>"…"</code> не показывается), <code>t</code> и <code>d</code> (мс от старта и длительность), <code>st</code>: <code>ok</code> | <code>failed</code> | <code>stopped</code> (+ <code>err</code>), <code>w</code> (окно с фокусом в начале шага), <code>fc</code> (класс контрола с фокусом), <code>ca</code> (есть текстовая каретка), <code>menu</code> (открыто меню: клавиши уйдут в него), <code>cap</code> (мышь захвачена), <code>w2</code> (окно с фокусом после шага, если сменилось; <code>tc:1</code> значит сменился только заголовок), для мыши ещё <code>cur</code>, <code>under</code>, <code>ctl</code> (контрол под курсором), <code>rel</code> (координаты внутри окна под курсором), <code>cursor</code> (<code>arrow</code>, <code>ibeam</code>, <code>hand</code>, <code>busy</code>…), <code>clip</code>, <code>warn</code>, <code>ev</code></td></tr>
+<tr><td><code>ev</code> в шаге</td><td>события WinAPI за шаг: <code>fg:exe:заголовок</code> (сменилось активное окно), <code>dialog:…</code>, <code>menu:exe</code>, <code>new:exe:класс:заголовок</code> (появилось окно), <code>title:…</code> (сменился заголовок активного окна)</td></tr>
+<tr><td><code>omitted</code></td><td>сколько шагов не поместилось (хранятся первые 120 и последние 30, весь отчёт не больше ~6 КБ)</td></tr>
+</table></div>
+<p>Как читать: <code>w</code> шага 3 не равен <code>win0</code> — фокус ушёл раньше, чем ожидалось. <code>under</code> клика не равен <code>w</code> — клик пришёл в другое окно (например, в перекрывающее). <code>w2</code> появилось — шаг сам сменил окно. У клика нет <code>ev</code>, <code>clip</code> и <code>w2</code> — скорее всего, ничего не произошло. <code>warn:uipi</code> — ввод не дошёл из-за прав.</p>
+<p class="small">Отчёт отключается и переключается настройкой сервера <code>TraceLevel</code>: 0 нет, 1 кратко (без <code>steps</code>), 2 по шагам (по умолчанию). Возможность видна в <code>GET|capabilities</code> как <code>macro_trace</code>. При повторе запроса (дедупликация) отчёт не повторяется: он прилагается только к ответу, ради которого макрос выполнялся.</p>
+
+<h3 id="winapi_ext">WinAPI: окна, элементы, процессы</h3>
+<p>Формат: <code>WINAPI|операция|арг1|арг2…</code>, ответ <code>OK|req|json</code>. Какие операции доступны именно этому клиенту, с описанием аргументов, возвращает <code>GET|capabilities</code> в поле <code>winapi_ops</code>: пробные вызовы не нужны. Все новые операции живут в необязательном модуле <code>UdpApiWinExt.ahk</code>; право <code>winapi_commands</code> даёт любую из них.</p>
+<div class="tw"><table>
+<tr><th>Операция</th><th>Аргументы и результат</th><th>Право</th></tr>
+<tr><td><code>get_windows</code></td><td>[фильтр[|лимит]]: видимые окна верхнего уровня (как на панели задач), сверху вниз по Z; фильтр — часть заголовка или exe</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_windows_by_pid</code></td><td>pid[,pid…] или имя.exe: все окна процесса, включая скрытые</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_monitors</code></td><td>мониторы: координаты, рабочая область, DPI, масштаб, общий виртуальный экран</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_window_children</code></td><td>hwnd[|depth=5|max=250|filter=Button,OK|all=1|mode=uia/win32]: дерево элементов с текстом и координатами (ctr — центр для клика)</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>element_at_point</code></td><td>x|y: элемент UI Automation под точкой экрана</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>wait_window</code></td><td>exe=a.exe;title=часть;class=…;pid=…[;hidden=1]|appear/close|таймаут_мс: ждёт без блокировки сервера</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>control_list</code></td><td>hwnd: контролы Win32 (ClassNN, текст, координаты)</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>control_get_text</code></td><td>hwnd|ClassNN или hwnd контрола: текст контрола Win32</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>control_set_text</code></td><td>hwnd|ClassNN|текст: записать текст в контрол Win32</td><td><code>winapi_message</code></td></tr>
+<tr><td><code>control_click</code></td><td>hwnd|ClassNN: нажать контрол Win32 без активации окна</td><td><code>winapi_message</code></td></tr>
+<tr><td><code>control_focus</code></td><td>hwnd|ClassNN: передать фокус контролу Win32</td><td><code>winapi_message</code></td></tr>
+<tr><td><code>window_topmost</code></td><td>hwnd[|1/0/toggle]: окно поверх всех</td><td><code>winapi_window_control</code></td></tr>
+<tr><td><code>window_bring_to_top</code></td><td>hwnd: поднять окно в Z-порядке без активации</td><td><code>winapi_window_control</code></td></tr>
+<tr><td><code>get_process_cpu</code></td><td>pid[,pid…][|интервал_мс=300]: загрузка ЦП процесса</td><td><code>get_processes</code></td></tr>
+</table></div>
+<ul>
+<li><b>Что нажать, не читая пиксели.</b> <code>get_window_children</code> отдаёт элементы с типом (<code>t</code>), текстом (<code>n</code>), <code>a</code> (AutomationId), рамкой <code>r=[x,y,w,h]</code> и центром <code>ctr</code> в экранных координатах: его можно сразу подставлять в <code>Mouse(x,y)</code>. Фильтр <code>filter=Button,OK</code> оставляет элементы с таким типом или таким текстом. Если окно «слепое» для UI Automation (игры, старые приложения), вместо дерева приходят контролы Win32 (<code>source:"win32"</code>, <code>fallback</code> объясняет причину). Chrome и Electron при первом обращении могут отдать неполное дерево: повторите запрос.</li>
+<li><b>Ожидание окна.</b> <code>wait_window|exe=godot.exe;title=Save|appear|15000</code>: ответ придёт сразу после появления (или закрытия при <code>close</code>), сервер при этом не блокируется. Таймаут: <code>"matched":0,"timeout":1</code>. Если окно уже есть, ответ мгновенный с <code>"already":1</code>.</li>
+<li><b>Снимок чужого окна без смены фокуса.</b> <code>SCREENSHOT|hwnd|&lt;hwnd&gt;</code> (PrintWindow, нужны права <code>screenshot</code> и <code>screenshot_window</code>). Свёрнутое окно снять нельзя (<code>window_minimized</code>). Окна с аппаратной отрисовкой иногда выходят чёрными.</li>
+<li><b>Куда попадёт клик.</b> <code>get_window_info</code> теперь добавляет <code>z</code> (место в Z-порядке), <code>covered_by</code> (окна выше с процентом перекрытия), <code>center_hit</code> (какое окно получит клик в центре; <code>ok:1</code> — само это окно), <code>topmost</code>, <code>cloaked</code>, <code>hung</code>, <code>enabled</code>, <code>monitor</code>, <code>dpi</code>.</li>
+<li><b>Мониторы.</b> <code>get_monitors</code>: рамка и рабочая область каждого монитора, <code>dpi</code>, <code>scale</code> (%) и общий <code>virtual</code> прямоугольник.</li>
+<li><b>Процессы.</b> <code>get_windows_by_pid</code> находит окна по pid или имени exe (в том числе скрытые), <code>get_process_cpu</code> меряет загрузку ЦП за интервал.</li>
+<li><b>Ограничение.</b> Клиенту с режимом контекста «белый список» операции над конкретным окном разрешены только для окна, находящегося в фокусе (<code>context_restricted</code>). Текст полей пароля не отдаётся. <code>send_message</code>/<code>post_message</code> по-прежнему принимают только белый список сообщений.</li>
+</ul>
+<h2 id="err">16. Коды ответов</h2>
+<p>Форматы: <code>OK|reqId|…</code>, <code>ERR|reqId|код|сообщение</code>, <code>PONG|reqId|время</code>, а также события <code>EVENT|context_changed|JSON</code> (раздел 10) и <code>EVENT|hold_released|JSON</code> (раздел 12). Последними строками ответа могут идти <code>@held=…</code> и <code>@trace={…}</code> (раздел 15).</p>
+<div class="tw"><table>
+<tr><th>Группа</th><th>Коды</th></tr>
+<tr><td>Сессия и лимиты</td><td><code>rate_limited</code> (<code>retry_after=…ms</code>), <code>queue_full</code>, <code>queue_timeout</code>, <code>macro_timeout</code>, <code>internal_error</code></td></tr>
+<tr><td>Права и политика</td><td><code>no_permission</code> (в тексте — нужное право), <code>context_not_allowed</code>, <code>context_restricted</code>, <code>policy_denied</code>, <code>user_active</code></td></tr>
+<tr><td>Проверка макроса</td><td><code>forbidden_loop</code>, <code>blocked_key</code>, <code>admin_window</code>, <code>admin_window_at_point</code>, <code>untrusted_filerun</code>, <code>filerun_mixed</code>, <code>exec_error</code></td></tr>
+<tr><td>Аргументы и файлы</td><td><code>unknown_command</code>, <code>unknown_get</code>, <code>unknown_log_type</code>, <code>unknown_winapi</code>, <code>bad_args</code>, <code>bad_name</code>, <code>bad_coords</code>, <code>key_not_found</code>, <code>no_settings</code>, <code>file_not_found</code>, <code>missing_chunk</code>, <code>too_large</code>, <code>read_error</code>, <code>write_error</code>, <code>no_active_window</code>, <code>capture_failed</code>, <code>no_session</code></td></tr>
+<tr><td>WinAPI</td><td><code>winapi_error</code>, <code>blocked_message</code> (сообщение вне белого списка)</td></tr>
+<tr><td>Подписки</td><td><code>unknown_event</code>, <code>already_subscribed</code>, <code>not_subscribed</code>, <code>subscription_limit</code>, <code>no_session</code>, <code>bad_args</code></td></tr>
+<tr><td>Удержание</td><td><code>not_held</code>, <code>bad_args</code>, <code>no_session</code></td></tr>
+</table></div>
+
+<h2 id="logs">17. Логи и файлы</h2>
+<div class="tw"><table>
+<tr><th>Файл</th><th>Что внутри</th></tr>
+<tr><td><code>Clients\clients.bin</code></td><td>клиенты под мастер-паролем; рядом <code>.tmp</code>, <code>.bak</code></td></tr>
+<tr><td><code>Clients\udp_server.json</code></td><td>настройки сервера</td></tr>
+<tr><td><code>Clients\logs\security.log</code></td><td>сетевые отказы (<code>source=network</code>), политики (<code>policy</code>); при превышении <code>SecurityLogMaxMb</code> — <code>.old</code></td></tr>
+<tr><td><code>&lt;log_dir клиента&gt;\requests.log</code>, <code>errors.log</code></td><td>журнал запросов и ошибок клиента; по умолчанию <code>Clients\&lt;имя&gt;\logs</code>. Эту папку читает и <code>GET|logs</code></td></tr>
+<tr><td><code>Clients\&lt;имя&gt;\settings.ini</code></td><td>привязки клиента (<code>exec_key_client</code>, <code>set_binding</code>)</td></tr>
+<tr><td><code>Clients\&lt;имя&gt;\Macros\*.mmf</code>, <code>MouseImages\</code>, <code>cache\</code></td><td>макросы, картинки, снимки</td></tr>
+</table></div>
+<p class="small">Журналы запросов и ошибок, записанные до исправления, лежат в <code>Clients\logs\&lt;имя&gt;\</code> и через API не видны.</p>
+
+<h2 id="cut">18. Чего в этой версии нет</h2>
+<p>Эти возможности были в старой полной версии и вырезаны; в старых документах они описаны, но сейчас их нет в коде:</p>
+<ul>
+<li>шифрование сети (<code>AUTH2</code>, <code>ENC</code>), ключи и nonce;</li>
+<li>подписок на процессы, службы, окна, макросы, клиентов, расписание (осталась только подписка на смену контекста) и сообщений между клиентами (<code>send_to_client</code>, <code>broadcast</code>, <code>send_to_group</code>);</li>
+<li>админ-команды (<code>admin_*</code>), <code>file_info</code>, <code>file_list</code>;</li>
+<li>расписания, переопределения прав, группы, гостевые токены, приоритеты политик;</li>
+<li>права <code>filerun_untrusted</code>, <code>uac_*</code>, <code>file_*_any</code>, остальные <code>subscribe_*</code>, <code>send_to_*</code> и прочие из старых 53;</li>
+<li>слежение за окном UAC, делегирование (<code>PROPOSE_ACTION</code>), защищённый диалог, реестр, планировщик, брандмауэр.</li>
+</ul>
+
+<h2 id="quirks">19. Известные особенности</h2>
+<ul>
+<li>Сочетание отпускается целиком: если зажаты <code>(Ctrl)down</code> и <code>(Ctrl+c)down</code>, то <code>(Ctrl+c)up</code> отпустит и Ctrl (так работает ядро). Модификаторы лучше держать отдельно: <code>(Ctrl)down</code>, потом <code>c</code>, потом <code>(Ctrl)up</code>.</li>
+<li>Если в макросе есть <code>Mouse(</code>, то любое слово <code>down</code>/<code>up</code> в тексте требует <code>mouse_drag</code> — в том числе <code>(Ctrl)down</code> рядом с простым <code>Mouse(x,y)</code>.</li>
+<li>Если пользователь сам отпустил кнопку мыши, зажатую клиентом, сервер узнает об этом только после следующего макроса этого клиента; до тех пор <code>@held</code> её показывает.</li>
+<li>Триггер слоя теперь останавливает и текущий UDP-макрос (раньше UDP-макросы он не трогал).</li>
+<li><code>get|logs</code> при более чем 200 строках добавляет в начало <code>truncated=true</code>, но строки не обрезает: большой журнал может не поместиться в UDP-пакет.</li>
+<li><code>set_binding</code> не фильтрует имя секции и ключа и переводы строк в значении: через них можно вписать лишнюю секцию в <code>settings.ini</code> клиента (затрагивает только его файл).</li>
+<li><code>stop</code> останавливает текущий макрос независимо от того, чей он (нужно только <code>exec_raw_macro</code>).</li>
+<li>В <code>CheckEffectiveContext</code> есть ветка для контекста <code>default</code>, которая недостижима: такого значения активный контекст не принимает.</li>
+<li>В <code>MacroTexts</code> (класс в <code>ConfigCore.ahk</code>, подстановка кавычек) счётчик и словарь растут без очистки: при очень долгой работе накапливается память.</li>
+</ul>
+
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 Вставить текст, открыть папку, переключить вкладку, выполнить цепочку из десяти нажатий, нарисовать мышью жест. И всё это может быть разным в разных программах. Написано на [AutoHotkey v2](https://www.autohotkey.com/), настраивается одним файлом `settings.ini`, программировать не нужно.
 
-> **EN:** A Windows key/mouse remapper and macro engine in AutoHotkey v2, driven by a single plain-text `settings.ini`. Per-application profiles (and per-mode sub-profiles for Blender / 3ds Max / browsers via small bridges), mouse gestures, key layers, macros with loops, image/OCR-based conditional macros, cursor animation, a localhost UDP API and a live input-diagnostics overlay. Windows only. The user guide (`docs/MouseMacros_guide.html`) and comments are in Russian; the `settings.example.ini` shows what is possible. Use at your own risk.
+> **EN:** A Windows key/mouse remapper and macro engine in AutoHotkey v2, driven by a single plain-text `settings.ini`. Per-application profiles (and per-mode sub-profiles for Blender / 3ds Max / browsers via small bridges), mouse gestures, key layers, macros with loops, image/OCR-based conditional macros, cursor animation, a localhost UDP API and a live input-diagnostics overlay. Windows only. The user guide is available in English (`docs/MouseMacros_guide_en.html`) and Russian (`docs/MouseMacros_guide.html`); comments in the code and in `settings.example.ini` are in Russian. Use at your own risk.
 
 ## Что умеет
 
@@ -37,7 +37,7 @@ RButton+GestureLineR = Ctrl+Tab                         ; в браузере т
 1. Установите [AutoHotkey v2](https://www.autohotkey.com/) (именно v2).
 2. Скопируйте `settings.example.ini` в `settings.ini` рядом с главным скриптом.
 3. Запустите главный скрипт `MouseMacros_A_4.ahk` (двойной щелчок). Значок появится в трее.
-4. Откройте `docs/MouseMacros_guide.html` в браузере и пройдите раздел «Первая настройка за 2 минуты».
+4. Откройте `docs/MouseMacros_guide.html` в браузере (English: `docs/MouseMacros_guide_en.html`) и пройдите раздел «Первая настройка за 2 минуты».
 
 В демо-настройках всё работает на любой клавиатуре и мыши: сочетания `Ctrl+Alt+…`, боковые кнопки мыши, колёсико и жесты правой кнопкой. После правки `settings.ini` нажмите `Ctrl+Alt+R`.
 
@@ -56,14 +56,14 @@ RButton+GestureLineR = Ctrl+Tab                         ; в браузере т
 | `Lib/FileRun/` | отдельные скрипты: `InputOverlay.ahk` (оверлей), `TrayHide.ahk` (спрятать окно в трей) |
 | `AnimEditor/` | редактор анимаций курсора (Python + PyQt6): `python AnimEditor/AnimationEditor.py` |
 | `Tests/` | проверки, которые запускаются двойным щелчком (`Test_PathUtil.ahk`, `Test_RunAsUser.ahk`) |
-| `docs/` | руководство пользователя (`MouseMacros_guide.html`) и карты модулей (`MAP_CORE.md`, `MAP_SERVER.md`) |
+| `docs/` | руководство пользователя (`MouseMacros_guide.html`, English: `MouseMacros_guide_en.html`) и карты модулей (`MAP_CORE.md`, `MAP_SERVER.md`) |
 | `settings.example.ini` | демо-настройки |
 
 ## Безопасность
 
 Инструмент с широкими полномочиями, поэтому:
 
-- **InputOverlay может записывать нажатия в файл** (`LogFile` в `InputOverlay.ini`), в том числе пароли. По умолчанию запись выключена. Не включайте её без необходимости и не публикуйте такие файлы.
+- **InputOverlay в репозитории — безопасная версия**: видит нажатия (в том числе пароли), пока он показан на экране, но ничего не пишет на диск (ни журнала, ни дампов, ни снимков в буфер), а при скрытии (`Ctrl+F12`) забывает всё и перестаёт их обрабатывать. Расширенная отладочная версия с записью в файл в репозиторий не входит.
 - **UDP API** слушает только `127.0.0.1`, но выдаёт клиентам право на макросы, скриншоты и запуск файлов. Если ключ `UdpApiEnabled` не задан, API включён, поэтому в примере он выключен явно. Выдавайте минимум прав и храните мастер-пароль отдельно.
 - Запуск файлов привязками требует явного разрешения типов в `FileRun` и подтверждения доверия к файлу.
 - Файлы `settings.ini`, `InputOverlay.ini`, `Clients/`, `trust.bin`, логи и дампы содержат личные данные и исключены через `.gitignore`.

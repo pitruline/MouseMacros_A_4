@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MouseMacros UDP API — руководство для клиента</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2128;--border:#30363d;--text:#c9d1d9;--dim:#8b949e;--accent:#58a6ff;--green:#3fb950;--warn:#d29922;--danger:#f85149;--purple:#bc8cff;--cyan:#39d353;--hl:#fff}
+@media (prefers-color-scheme: light){:root{--bg:#fff;--surface:#f6f8fa;--surface2:#eaeef2;--border:#d0d7de;--text:#1f2328;--dim:#59636e;--accent:#0969da;--green:#1a7f37;--warn:#9a6700;--danger:#cf222e;--purple:#8250df;--cyan:#0a6b3a;--hl:#000}}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;padding:20px 16px 60px;max-width:1100px;margin:0 auto}
+h1{color:var(--hl);font-size:1.8em;border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:8px}
+h2{color:var(--accent);font-size:1.35em;margin:40px 0 12px;border-bottom:1px solid var(--border);padding-bottom:6px}
+h3{color:var(--purple);font-size:1.08em;margin:20px 0 8px}
+p{margin:8px 0}ul,ol{margin:8px 0 8px 22px}
+code{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:'Cascadia Code',Consolas,monospace;font-size:.88em;color:var(--cyan);word-break:break-word}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;overflow-x:auto;margin:10px 0;font-family:'Cascadia Code',Consolas,monospace;font-size:.83em;line-height:1.5}
+pre code{background:none;border:none;padding:0;color:var(--text)}
+.subtitle{color:var(--dim);margin-bottom:18px}.tw{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:.9em}
+th{background:var(--surface2);color:var(--accent);text-align:left;padding:8px 10px;border:1px solid var(--border);white-space:nowrap}
+td{padding:7px 10px;border:1px solid var(--border);vertical-align:top}tr:nth-child(even) td{background:var(--surface)}
+.note,.warn,.danger,.ok{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0}
+.warn{border-color:var(--warn)}.danger{border-color:var(--danger)}.ok{border-color:var(--green)}
+.badge{display:inline-block;padding:1px 9px;border-radius:12px;font-size:.78em;font-weight:600;border:1px solid var(--border);white-space:nowrap}
+.b-ok{color:var(--green);border-color:var(--green)}.b-warn{color:var(--warn);border-color:var(--warn)}.b-bad{color:var(--danger);border-color:var(--danger)}
+nav.toc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:18px 0 28px;columns:3 220px;column-gap:24px}
+nav.toc a{display:block;padding:2px 0;color:var(--text);text-decoration:none;font-size:.9em}nav.toc a:hover{color:var(--accent)}
+.small{font-size:.88em;color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>MouseMacros UDP API — руководство для создания клиента</h1>
+<p class="subtitle">Самодостаточный документ: по нему можно написать клиента на любом языке. Составлен по исходникам сервера (<code>api_version = "2.1"</code>). Рядом лежит эталонный клиент <code>mm_client.py</code> (стандартная библиотека Python, без зависимостей).</p>
+
+<nav class="toc">
+<a href="#tldr">1. Главное за минуту</a><a href="#conn">2. Что нужно для подключения</a><a href="#pkt">3. Формат пакетов</a>
+<a href="#flow">4. Рукопожатие и запросы</a><a href="#rel">5. Надёжность и тишина</a><a href="#cmds">6. Команды и права</a>
+<a href="#resp">7. Ответы и ошибки</a><a href="#ev">8. События</a><a href="#shot">9. Скриншоты</a><a href="#code">10. Эталонный клиент</a>
+<a href="#pit">11. Ловушки</a><a href="#smoke">12. Проверка на живом сервере</a>
+</nav>
+
+<h2 id="tldr">1. Главное за минуту</h2>
+<ol>
+<li>Транспорт — <b>UDP</b>, текст UTF-8, поля через <code>|</code>. У каждого клиента на сервере свой порт, адрес <code>127.0.0.1</code>.</li>
+<li>Вход: <code>AUTH|имя|токен|порт|reqId|1</code> → <code>OK|reqId|session|sessionId</code>.</li>
+<li>Команды: <code>SESS|sessionId|reqId|1</code>, <b>перевод строки</b>, тело команды.</li>
+<li>На ошибки входа, неверную сессию и пустое тело сервер <b>не отвечает вообще</b>. Единственный признак — таймаут.</li>
+<li>Всё общение ведите с <b>одного UDP-сокета</b>: ответы уходят на адрес последнего пакета.</li>
+<li>Шифрования сети нет: токен идёт открытым текстом, поэтому сервер слушает только loopback и клиент должен работать на той же машине.</li>
+<li>Скриншот приходит как <b>путь к PNG-файлу на машине сервера</b>, а не как картинка.</li>
+<li>Единственный тип событий — смена активного приложения (<code>subscribe|context</code>, <a href="#ev">раздел 8</a>). События приходят на тот же сокет вперемешку с ответами.</li>
+</ol>
+<div class="danger"><b>Тело команды отделяется от заголовка переводом строки</b> (<code>\n</code>), а не <code>|</code>. Вариант <code>SESS|id|req|1|MACRO|…</code> в одну строку сервер принимает, но видит пустое тело и молчит.</div>
+
+<h2 id="conn">2. Что нужно для подключения</h2>
+<div class="tw"><table>
+<tr><th>Параметр</th><th>Откуда взять</th></tr>
+<tr><td>Имя клиента</td><td>задаёт владелец в окне редактора клиентов (регистр важен)</td></tr>
+<tr><td>Токен</td><td>выдаёт владелец</td></tr>
+<tr><td>Порт</td><td>свой у каждого клиента, обычно с <b>34600</b>. Его нужно указать и в пакете <code>AUTH</code> (несовпадение — молчание)</td></tr>
+<tr><td>Адрес</td><td><code>127.0.0.1</code></td></tr>
+<tr><td>Права клиента</td><td>выдаёт владелец; без нужного права команда вернёт <code>no_permission</code></td></tr>
+</table></div>
+<p>Пока сервер заблокирован мастер-паролем, сокеты закрыты, и пакеты просто теряются.</p>
+
+<h2 id="pkt">3. Формат пакетов</h2>
+<div class="tw"><table>
+<tr><th>Пакет</th><th>Направление</th><th>Формат</th></tr>
+<tr><td><code>AUTH</code></td><td>→ сервер</td><td><code>AUTH|имя|токен|порт|reqId|1</code> (ровно 6 полей)</td></tr>
+<tr><td><code>SESS</code></td><td>→ сервер</td><td><code>SESS|sessionId|reqId|1</code>, <code>\n</code>, тело</td></tr>
+<tr><td><code>OK</code></td><td>←</td><td><code>OK|reqId|данные…</code></td></tr>
+<tr><td><code>ERR</code></td><td>←</td><td><code>ERR|reqId|код|сообщение</code></td></tr>
+<tr><td><code>PONG</code></td><td>←</td><td><code>PONG|reqId|yyyy-MM-dd HH:mm:ss</code> (ответ на <code>ping</code>)</td></tr>
+<tr><td><code>EVENT</code></td><td>←</td><td><code>EVENT|context_changed|JSON</code> (после <code>subscribe</code>) или <code>EVENT|hold_released|JSON</code> (сервер сам отпустил зажатое); без <code>reqId</code></td></tr>
+</table></div>
+<ul>
+<li>Входящий пакет — не больше <b>8192 байт</b>, иначе молча отбрасывается. Большие данные (<code>set_macro</code>) режьте на куски.</li>
+<li><code>reqId</code> придумываете вы: любая строка без <code>|</code> и без перевода строки, уникальная в рамках сессии.</li>
+<li>Название команды не зависит от регистра. Аргументы разделяются <code>|</code>, поэтому в них нельзя использовать <code>|</code> (кроме последнего аргумента, который забирается целиком: текст макроса, данные куска, значение привязки).</li>
+<li>Кроме ответов, сервер присылает только события <code>EVENT|…</code> (раздел 8). Клиент должен отличать события от ответов по первому полю пакета.</li>
+<li><b>Последняя строка <code>@held=…</code>.</b> Пока сервер держит для вас клавиши или кнопки зажатыми, к <b>каждому</b> ответу добавляется строка <code>\n@held=Ctrl:12s,LButton:3s</code> (имя:секунды с момента зажатия). Отрежьте её до разбора ответа: она стоит после JSON и после многострочных ответов. Нет строки — ничего не зажато.</li>
+</ul>
+
+<h2 id="flow">4. Рукопожатие и запросы</h2>
+<pre><code>1.  → AUTH|MyAgent|&lt;токен&gt;|34600|r1|1
+    ← OK|r1|session|&lt;sessionId&gt;               (sessionId — 64 hex)
+
+2.  → SESS|&lt;sessionId&gt;|r2|1⏎GET|context
+    ← OK|r2|{"window":"…","profile":"…",…}
+
+3.  → SESS|&lt;sessionId&gt;|r3|1⏎ping
+    ← PONG|r3|2026-11-09 12:00:00</code></pre>
+<ul>
+<li>Новый <code>AUTH</code> отменяет прежнюю сессию клиента.</li>
+<li>Версия протокола (последнее поле <code>AUTH</code>) должна быть <code>1</code>; в <code>SESS</code> оно не проверяется, но передавайте <code>1</code>.</li>
+</ul>
+
+<h2 id="rel">5. Надёжность и тишина</h2>
+<h3>Когда ответа не будет совсем</h3>
+<ul>
+<li>сервер заблокирован или не запущен;</li>
+<li><code>AUTH</code> с неверным именем, токеном, портом, версией или числом полей; слишком частые попытки входа (60 в минуту);</li>
+<li><code>SESS</code> с неизвестной или истёкшей сессией;</li>
+<li><code>SESS</code> без перевода строки (пустое тело);</li>
+<li>пакет больше 8192 байт, заголовок короче трёх полей, неизвестный тип пакета.</li>
+</ul>
+<div class="note"><b>Правило клиента:</b> нет ответа после повторов — считать сессию потерянной и заново пройти <code>AUTH</code>. Если и вход молчит, проблема в имени, токене, порте, блокировке сервера или в том, что сервер не запущен.</div>
+<h3>Таймауты и повторы</h3>
+<ul>
+<li>Быстрые команды (<code>GET</code>, <code>ping</code>, <code>queue_status</code>) — таймаут 2–5 с.</li>
+<li>Макросы, <code>exec_*</code> и скриншоты: ответ приходит по завершении, а перед запуском макрос может ждать в очереди до 30 с и выполняться до 30 с. Ставьте таймаут больше 60 с.</li>
+<li><b>Повтор запроса с тем же <code>reqId</code></b> для команд, на которые ответ уже отправлялся, безопасен: сервер хранит последние 200 ответов и вернёт сохранённый, не выполняя команду заново. Пока макрос выполняется, его ответа в кэше нет, и повтор поставит макрос в очередь второй раз. Для макросов ждите дольше, не повторяйте.</li>
+<li>Лимит скорости: по умолчанию 10 запросов в секунду, пачка 20. Превышение: <code>ERR|reqId|rate_limited|retry_after=NNNms</code> — подождите и повторите.</li>
+<li>Сессия живёт, пока вы присылаете пакеты, и закрывается после <code>session_timeout</code> молчания (по умолчанию 3600 с). При долгих простоях шлите <code>ping</code> раз в несколько минут.</li>
+</ul>
+
+<h2 id="cmds">6. Команды и права</h2>
+<p>Каждая команда проверяет право клиента; без него — <code>ERR|reqId|no_permission|…</code> с названием права.</p>
+<div class="tw"><table>
+<tr><th>Команда</th><th>Тело запроса</th><th>Нужные права</th><th>Ответ</th></tr>
+<tr><td>Проверка связи</td><td><code>ping</code></td><td>—</td><td><code>PONG|reqId|время</code></td></tr>
+<tr><td>Макрос</td><td><code>MACRO|текст</code></td><td><code>exec_raw_macro</code></td><td><code>OK|reqId|done|elapsed=Nms|waited=Nms</code></td></tr>
+<tr><td>Ключ клиента</td><td><code>EXEC_KEY_CLIENT|ключ|арг1|арг2…</code></td><td><code>exec_client_key</code> <b>и</b> <code>exec_raw_macro</code></td><td>как у макроса</td></tr>
+<tr><td>Ключ главного профиля</td><td><code>EXEC_KEY_MAIN|ключ</code></td><td><code>exec_main_key</code> <b>и</b> <code>exec_raw_macro</code></td><td>как у макроса</td></tr>
+<tr><td>Файл <code>.mmf</code></td><td><code>EXEC_MMF|имя</code></td><td><code>exec_mmf</code> <b>и</b> <code>exec_raw_macro</code></td><td>как у макроса</td></tr>
+<tr><td>Загрузка <code>.mmf</code></td><td><code>SET_MACRO|имя|номер|всего|данные</code></td><td><code>write_folders</code> + <code>exec_mmf</code></td><td><code>chunk_received|N/M</code>, затем <code>saved|путь</code></td></tr>
+<tr><td>Привязка</td><td><code>SET_BINDING|секция|ключ|значение</code></td><td><code>write_client_bindings</code></td><td><code>binding_saved</code></td></tr>
+<tr><td>Скриншот</td><td><code>SCREENSHOT|режим|…</code></td><td><code>screenshot</code> (+ режимные)</td><td>путь или JSON</td></tr>
+<tr><td>Сохранить область</td><td><code>SAVE_AREA|x1,y1,x2,y2|имя</code></td><td><code>screenshot</code> + <code>write_folders</code></td><td><code>OK|reqId|путь</code></td></tr>
+<tr><td>Остановить макрос</td><td><code>STOP</code></td><td><code>exec_raw_macro</code></td><td><code>OK|reqId|stopped</code>; заодно отпускает зажатое вами</td></tr>
+<tr><td>Очередь</td><td><code>QUEUE_STATUS</code></td><td>—</td><td><code>OK|reqId|{"queue_size":N,"current":"…"}</code></td></tr>
+<tr><td>Запросы</td><td><code>GET|цель|…</code></td><td>зависит от цели</td><td>текст или JSON</td></tr>
+<tr><td>WinAPI</td><td><code>WINAPI|команда|арг…</code></td><td>по команде</td><td><code>OK|reqId|…</code></td></tr>
+<tr><td>Подписка на контекст</td><td><code>SUBSCRIBE|context[|exe[|enter|leave|any]]</code> / <code>UNSUBSCRIBE|…</code></td><td><code>subscribe_context</code></td><td><code>subscribed|context|exe|режим</code>, затем <code>EVENT</code></td></tr>
+<tr><td>Отпустить зажатое</td><td><code>RELEASE|all</code> или <code>RELEASE|Ctrl</code></td><td>—</td><td><code>released|Ctrl,LButton</code>; не зажато — <code>not_held</code></td></tr>
+</table></div>
+
+<h3>GET: цели</h3>
+<div class="tw"><table>
+<tr><th>Цель</th><th>Право</th><th>Ответ</th></tr>
+<tr><td><code>GET|permissions</code></td><td>—</td><td>ваши права через запятую (удобно проверить после входа)</td></tr>
+<tr><td><code>GET|api_version</code>, <code>capabilities</code>, <code>lock_state</code>, <code>server_info</code>, <code>stats</code></td><td>—</td><td>JSON</td></tr>
+<tr><td><code>GET|held</code></td><td>—</td><td>JSON: <code>{"held":[{"key":"Ctrl","kind":"key","sec":12}],"max_hold_ms":180000}</code></td></tr>
+<tr><td><code>GET|context</code></td><td><code>get_context</code></td><td>JSON: <code>window</code>, <code>profile</code>, <code>sub_profile</code>, <code>raw_context</code>, <code>hwnd</code></td></tr>
+<tr><td><code>GET|cursor_pos</code></td><td><code>get_cursor_pos</code></td><td>JSON: блоки <code>screen</code>, <code>window</code>, <code>client</code> (<code>x, y, x_neg, y_neg, x_pct, y_pct</code>) и <code>active_window</code></td></tr>
+<tr><td><code>GET|folders</code>, <code>mmf</code>, <code>mmf_list</code>, <code>animations</code></td><td><code>read_folders</code></td><td>файлы папок клиента</td></tr>
+<tr><td><code>GET|client_bindings</code>, <code>GET|main_bindings</code></td><td><code>read_client_bindings</code> / <code>read_main_bindings</code></td><td>привязки профилей</td></tr>
+<tr><td><code>GET|processes</code>, <code>services</code>, <code>system_info</code></td><td><code>get_processes</code> / <code>get_services</code> / <code>get_system_info</code></td><td>JSON, по умолчанию до 200 записей</td></tr>
+<tr><td><code>GET|clients</code></td><td><code>list_clients</code></td><td>JSON-массив <code>{name, port}</code></td></tr>
+<tr><td><code>GET|logs|requests</code>, <code>errors</code>, <code>security</code></td><td><code>read_logs</code> / <code>read_security_logs</code></td><td>строки журнала; необязательный аргумент <code>all</code>, <code>last_N</code> или текст-фильтр</td></tr>
+</table></div>
+
+<h3>Как исполняются макросы</h3>
+<ul>
+<li>Макрос проверяется (запрещённые клавиши, бесконечные повторы, права на мышь, окна администратора, активность пользователя) и ставится в очередь. Ответ — <code>OK|reqId|done|…</code> по завершении либо <code>ERR</code> с причиной.</li>
+<li>Если пользователь прямо сейчас двигает мышь или нажимает клавиши, макрос отклоняется (<code>user_active</code>), если у клиента нет права <code>allow_override_user</code>. Повторите через секунду-две.</li>
+<li>Бесконечные циклы в конце макроса (<code>[0]</code>, <code>[-1]</code>, <code>[N x -1]</code>, <code>[N x 0]</code>) запрещены.</li>
+<li>Запуск файла (<code>'путь' 0/1</code>) разрешён только для доверенных файлов (сверка по SHA-256), иначе <code>untrusted_filerun</code>.</li>
+<li>Если у клиента нет права на клики, кнопки мыши в макросе молча вырезаются, остаётся перемещение.</li>
+<li>Ограничения по умолчанию: очередь на 10 макросов, ожидание до 30 с, выполнение до 30 с.</li>
+</ul>
+<h3 id="hold">Удержание клавиш и кнопок между макросами</h3>
+<p>Зажатое одним макросом остаётся зажатым после него, пока его не отпустит другой макрос, команда <code>RELEASE</code> или сам сервер. Нужно право <b><code>hold_keys</code></b>; без него всё, что макрос зажал, отпускается в его конце. Для кнопок мыши ещё нужно <code>mouse_drag</code>.</p>
+<pre><code>→ MACRO|Mouse(200,300,LButton,down)   ← OK|r2|done|elapsed=40ms|waited=0ms
+                                        @held=LButton:0s
+→ SCREENSHOT|full                     ← OK|r3|C:\…\cache\shot.png
+                                        @held=LButton:2s
+→ MACRO|Mouse(600,300)                ← OK|r4|done|…      (тянем с зажатой кнопкой)
+                                        @held=LButton:4s
+→ MACRO|Mouse(600,300,LButton,up)     ← OK|r5|done|…      (строки @held больше нет)
+
+→ MACRO|(Ctrl)down                    ← OK|…  @held=Ctrl:0s
+→ MACRO|Mouse(100,100,LButton)        ← OK|…  @held=Ctrl:1s   (Ctrl+клик)
+→ MACRO|(Ctrl)up                      ← OK|…</code></pre>
+<ul>
+<li>Зажимать: <code>(клавиша)down</code> (в том числе сочетания и <code>(LButton)down</code>) или <code>Mouse(x,y,кнопка,down)</code>. Отпускать: <code>(клавиша)up</code>, <code>Mouse(x,y,кнопка,up)</code>, <code>RELEASE|имя</code>, <code>RELEASE|all</code>.</li>
+<li>Сочетание отпускается целиком: <code>(Ctrl+c)up</code> отпустит и Ctrl, даже если он был зажат отдельно. Держите модификаторы отдельными шагами.</li>
+<li>Если в макросе есть <code>Mouse(</code>, любое <code>down</code>/<code>up</code> в нём требует <code>mouse_drag</code>.</li>
+<li>Лимит удержания — <code>max_hold_ms</code> из <code>GET|held</code> (по умолчанию 3 минуты). Дольше сервер не держит.</li>
+<li>Смена активного окна ничего не отпускает. Пока у вас что-то зажато, это действует на всё: на макросы других клиентов и на ввод пользователя. Отпускайте сразу, как закончили.</li>
+<li>Сервер отпустит всё сам и пришлёт <code>EVENT|hold_released</code> (раздел 8): по лимиту времени, когда пользователь нажал триггер слоя или «Остановить все макросы», по вашему <code>STOP</code>, если макрос прерван (ошибка, тайм-аут), при новом <code>AUTH</code> и блокировке сервера.</li>
+</ul>
+<h3>Загрузка файла по кускам (SET_MACRO)</h3>
+<pre><code>общий лимит файла 1 МБ; один пакет ≤ 8192 байта, поэтому порция ≈ 4–6 КБ текста
+для i = 1..N:  → SET_MACRO|имя|i|N|данные_куска
+               ← OK|reqId|chunk_received|i/N       (после последнего: OK|reqId|saved|путь)</code></pre>
+<p>Имя без <code>\ / : ..</code>; расширение <code>.mmf</code> сервер добавит сам. Куски нумеруются с 1.</p>
+
+<h2 id="resp">7. Ответы и ошибки</h2>
+<p>Ошибка: <code>ERR|reqId|код|сообщение</code>. Для логики клиента используйте <code>код</code>.</p>
+<div class="tw"><table>
+<tr><th>Код</th><th>Значение и действие клиента</th></tr>
+<tr><td><code>no_permission</code></td><td>у клиента нет права (название в тексте). Повтор бесполезен</td></tr>
+<tr><td><code>rate_limited</code></td><td>подождать <code>retry_after</code> мс и повторить</td></tr>
+<tr><td><code>queue_full</code>, <code>queue_timeout</code>, <code>macro_timeout</code></td><td>очередь переполнена, ожидание или выполнение слишком долгое; повторить позже</td></tr>
+<tr><td><code>user_active</code></td><td>на машине идёт ручной ввод; повторить через 1–2 с</td></tr>
+<tr><td><code>context_not_allowed</code>, <code>context_restricted</code>, <code>policy_denied</code></td><td>запрет по контексту или право отозвано во время ожидания в очереди</td></tr>
+<tr><td><code>forbidden_loop</code>, <code>blocked_key</code>, <code>admin_window</code>, <code>admin_window_at_point</code>, <code>untrusted_filerun</code>, <code>filerun_mixed</code></td><td>макрос не прошёл проверку; изменить текст</td></tr>
+<tr><td><code>exec_error</code></td><td>сбой при выполнении; смотреть текст</td></tr>
+<tr><td><code>bad_args</code>, <code>bad_name</code>, <code>bad_coords</code>, <code>unknown_command</code>, <code>unknown_get</code>, <code>unknown_log_type</code>, <code>unknown_winapi</code>, <code>key_not_found</code>, <code>no_settings</code>, <code>file_not_found</code>, <code>too_large</code>, <code>missing_chunk</code></td><td>ошибка в запросе</td></tr>
+<tr><td><code>no_active_window</code>, <code>capture_failed</code></td><td>снимок окна/клиентской области невозможен или не удался</td></tr>
+<tr><td><code>unknown_event</code>, <code>already_subscribed</code>, <code>not_subscribed</code>, <code>subscription_limit</code></td><td>подписки: неизвестный тип, повтор, нет такой подписки, лимит (10 на клиента)</td></tr>
+<tr><td><code>not_held</code></td><td><code>RELEASE</code> того, что не зажато (или уже отпущено сервером)</td></tr>
+<tr><td><code>read_error</code>, <code>write_error</code>, <code>winapi_error</code>, <code>blocked_message</code>, <code>no_session</code>, <code>internal_error</code></td><td>ошибки чтения/записи, WinAPI, сообщение вне белого списка, сессия не найдена (для <code>get|stats</code>), сбой сервера</td></tr>
+</table></div>
+
+<h3 id="trace">Отчёт по макросу: строка <code>@trace</code></h3>
+<p>В конце ответа на <code>MACRO</code> (и на <code>ERR</code> макроса: <code>exec_error</code>, <code>macro_timeout</code>) сервер добавляет последнюю строку <code>@trace={json}</code>. Она стоит после <code>@held</code>. Срезайте обе строки до разбора ответа (эталонный клиент кладёт отчёт в <code>c.trace</code>, а <code>c.trace_text()</code> даёт короткий текст). Сервер отвечает «макрос дошёл до конца» даже когда ввод ушёл не туда, поэтому по <code>done</code> судить об эффекте нельзя: смотрите отчёт.</p>
+<div class="tw"><table>
+<tr><th>Поле</th><th>Смысл</th></tr>
+<tr><td><code>ran</code>, <code>ms</code></td><td>сколько шагов выполнено (с повторами цикла) и сколько заняло, мс</td></tr>
+<tr><td><code>win0</code>, <code>win1</code>, <code>changed</code></td><td>id окна с фокусом до макроса и после; <code>changed:1</code>, если окно или его заголовок изменились</td></tr>
+<tr><td><code>cur</code>, <code>under</code></td><td>позиция курсора после макроса и id окна под ним</td></tr>
+<tr><td><code>clip</code></td><td><code>1</code>: буфер обмена изменился (например, Ctrl+C реально что-то скопировал)</td></tr>
+<tr><td><code>warns</code></td><td><code>uipi:chrome.exe</code>: окно запущено от администратора, а сервер нет, поэтому ввод туда Windows блокирует молча. <code>uipi?</code>: определить повышение не удалось (защищённый процесс), возможна та же причина</td></tr>
+<tr><td><code>wins</code></td><td>таблица окон: <code>id</code>, <code>hwnd</code> (тот же, что в WINAPI-командах), <code>exe</code>, <code>pid</code>, <code>cls</code>, <code>title</code>, <code>r:[x,y,ширина,высота]</code> (рамка без теней), <code>lang</code> (раскладка: <code>0409</code> английская, <code>0419</code> русская), <code>elev</code>, и флаги <code>min</code>, <code>max</code>, <code>hung</code> (завис), <code>cloaked</code> (скрыто, например на другом рабочем столе), <code>disabled</code> (открыт модальный диалог)</td></tr>
+<tr><td><code>steps[]</code></td><td>по шагу: <code>n</code>, <code>ty</code> (тип), <code>a</code> (клавиша, координаты и т.п.; текст из <code>"…"</code> не показывается), <code>t</code> и <code>d</code> (мс от старта и длительность), <code>st</code>: <code>ok</code> | <code>failed</code> | <code>stopped</code> (+ <code>err</code>), <code>w</code> (окно с фокусом в начале шага), <code>fc</code> (класс контрола с фокусом), <code>ca</code> (есть текстовая каретка), <code>menu</code> (открыто меню: клавиши уйдут в него), <code>cap</code> (мышь захвачена), <code>w2</code> (окно с фокусом после шага, если сменилось; <code>tc:1</code> значит сменился только заголовок), для мыши ещё <code>cur</code>, <code>under</code>, <code>ctl</code> (контрол под курсором), <code>rel</code> (координаты внутри окна под курсором), <code>cursor</code> (<code>arrow</code>, <code>ibeam</code>, <code>hand</code>, <code>busy</code>…), <code>clip</code>, <code>warn</code>, <code>ev</code></td></tr>
+<tr><td><code>ev</code> в шаге</td><td>события WinAPI за шаг: <code>fg:exe:заголовок</code> (сменилось активное окно), <code>dialog:…</code>, <code>menu:exe</code>, <code>new:exe:класс:заголовок</code> (появилось окно), <code>title:…</code> (сменился заголовок активного окна)</td></tr>
+<tr><td><code>omitted</code></td><td>сколько шагов не поместилось (хранятся первые 120 и последние 30, весь отчёт не больше ~6 КБ)</td></tr>
+</table></div>
+<p>Как читать: <code>w</code> шага 3 не равен <code>win0</code> — фокус ушёл раньше, чем ожидалось. <code>under</code> клика не равен <code>w</code> — клик пришёл в другое окно (например, в перекрывающее). <code>w2</code> появилось — шаг сам сменил окно. У клика нет <code>ev</code>, <code>clip</code> и <code>w2</code> — скорее всего, ничего не произошло. <code>warn:uipi</code> — ввод не дошёл из-за прав.</p>
+<p class="small">Отчёт отключается и переключается настройкой сервера <code>TraceLevel</code>: 0 нет, 1 кратко (без <code>steps</code>), 2 по шагам (по умолчанию). Возможность видна в <code>GET|capabilities</code> как <code>macro_trace</code>. При повторе запроса (дедупликация) отчёт не повторяется: он прилагается только к ответу, ради которого макрос выполнялся.</p>
+
+<h3 id="winapi">WinAPI: окна, элементы, процессы</h3>
+<p>Формат: <code>WINAPI|операция|арг1|арг2…</code>, ответ <code>OK|req|json</code>. Какие операции доступны именно этому клиенту, с описанием аргументов, возвращает <code>GET|capabilities</code> в поле <code>winapi_ops</code>: пробные вызовы не нужны. Все новые операции живут в необязательном модуле <code>UdpApiWinExt.ahk</code>; право <code>winapi_commands</code> даёт любую из них.</p>
+<div class="tw"><table>
+<tr><th>Операция</th><th>Аргументы и результат</th><th>Право</th></tr>
+<tr><td><code>get_windows</code></td><td>[фильтр[|лимит]]: видимые окна верхнего уровня (как на панели задач), сверху вниз по Z; фильтр — часть заголовка или exe</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_windows_by_pid</code></td><td>pid[,pid…] или имя.exe: все окна процесса, включая скрытые</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_monitors</code></td><td>мониторы: координаты, рабочая область, DPI, масштаб, общий виртуальный экран</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>get_window_children</code></td><td>hwnd[|depth=5|max=250|filter=Button,OK|all=1|mode=uia/win32]: дерево элементов с текстом и координатами (ctr — центр для клика)</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>element_at_point</code></td><td>x|y: элемент UI Automation под точкой экрана</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>wait_window</code></td><td>exe=a.exe;title=часть;class=…;pid=…[;hidden=1]|appear/close|таймаут_мс: ждёт без блокировки сервера</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>control_list</code></td><td>hwnd: контролы Win32 (ClassNN, текст, координаты)</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>control_get_text</code></td><td>hwnd|ClassNN или hwnd контрола: текст контрола Win32</td><td><code>winapi_window_read</code></td></tr>
+<tr><td><code>control_set_text</code></td><td>hwnd|ClassNN|текст: записать текст в контрол Win32</td><td><code>winapi_message</code></td></tr>
+<tr><td><code>control_click</code></td><td>hwnd|ClassNN: нажать контрол Win32 без активации окна</td><td><code>winapi_message</code></td></tr>
+<tr><td><code>control_focus</code></td><td>hwnd|ClassNN: передать фокус контролу Win32</td><td><code>winapi_message</code></td></tr>
+<tr><td><code>window_topmost</code></td><td>hwnd[|1/0/toggle]: окно поверх всех</td><td><code>winapi_window_control</code></td></tr>
+<tr><td><code>window_bring_to_top</code></td><td>hwnd: поднять окно в Z-порядке без активации</td><td><code>winapi_window_control</code></td></tr>
+<tr><td><code>get_process_cpu</code></td><td>pid[,pid…][|интервал_мс=300]: загрузка ЦП процесса</td><td><code>get_processes</code></td></tr>
+</table></div>
+<ul>
+<li><b>Что нажать, не читая пиксели.</b> <code>get_window_children</code> отдаёт элементы с типом (<code>t</code>), текстом (<code>n</code>), <code>a</code> (AutomationId), рамкой <code>r=[x,y,w,h]</code> и центром <code>ctr</code> в экранных координатах: его можно сразу подставлять в <code>Mouse(x,y)</code>. Фильтр <code>filter=Button,OK</code> оставляет элементы с таким типом или таким текстом. Если окно «слепое» для UI Automation (игры, старые приложения), вместо дерева приходят контролы Win32 (<code>source:"win32"</code>, <code>fallback</code> объясняет причину). Chrome и Electron при первом обращении могут отдать неполное дерево: повторите запрос.</li>
+<li><b>Ожидание окна.</b> <code>wait_window|exe=godot.exe;title=Save|appear|15000</code>: ответ придёт сразу после появления (или закрытия при <code>close</code>), сервер при этом не блокируется. Таймаут: <code>"matched":0,"timeout":1</code>. Если окно уже есть, ответ мгновенный с <code>"already":1</code>.</li>
+<li><b>Снимок чужого окна без смены фокуса.</b> <code>SCREENSHOT|hwnd|&lt;hwnd&gt;</code> (PrintWindow, нужны права <code>screenshot</code> и <code>screenshot_window</code>). Свёрнутое окно снять нельзя (<code>window_minimized</code>). Окна с аппаратной отрисовкой иногда выходят чёрными.</li>
+<li><b>Куда попадёт клик.</b> <code>get_window_info</code> теперь добавляет <code>z</code> (место в Z-порядке), <code>covered_by</code> (окна выше с процентом перекрытия), <code>center_hit</code> (какое окно получит клик в центре; <code>ok:1</code> — само это окно), <code>topmost</code>, <code>cloaked</code>, <code>hung</code>, <code>enabled</code>, <code>monitor</code>, <code>dpi</code>.</li>
+<li><b>Мониторы.</b> <code>get_monitors</code>: рамка и рабочая область каждого монитора, <code>dpi</code>, <code>scale</code> (%) и общий <code>virtual</code> прямоугольник.</li>
+<li><b>Процессы.</b> <code>get_windows_by_pid</code> находит окна по pid или имени exe (в том числе скрытые), <code>get_process_cpu</code> меряет загрузку ЦП за интервал.</li>
+<li><b>Ограничение.</b> Клиенту с режимом контекста «белый список» операции над конкретным окном разрешены только для окна, находящегося в фокусе (<code>context_restricted</code>). Текст полей пароля не отдаётся. <code>send_message</code>/<code>post_message</code> по-прежнему принимают только белый список сообщений.</li>
+</ul>
+<h2 id="ev">8. События</h2>
+<h3>Смена активного приложения</h3>
+<p>Клиент может получать событие, когда активным становится другое приложение (различается только exe, без вкладок и подпрофилей). Полные данные (exe плюс подпрофиль) возвращает одиночный <code>GET|context</code>.</p>
+<pre><code>SUBSCRIBE|context                      все переключения
+SUBSCRIBE|context|chrome.exe           активным стало chrome.exe        (то же, что |enter)
+SUBSCRIBE|context|chrome.exe|enter     активным стало chrome.exe
+SUBSCRIBE|context|chrome.exe|leave     chrome.exe перестало быть активным
+SUBSCRIBE|context|chrome.exe|any       и вход, и выход
+UNSUBSCRIBE|context[|exe[|режим]]      те же параметры</code></pre>
+<pre><code>← OK|reqId|subscribed|context|chrome.exe|enter
+← EVENT|context_changed|{"seq":1,"from":"","to":"chrome.exe","initial":1}
+← EVENT|context_changed|{"seq":2,"from":"explorer.exe","to":"chrome.exe","initial":0}</code></pre>
+<ul>
+<li>Нужно право <code>subscribe_context</code>. Без него — <code>no_permission</code>.</li>
+<li><code>from</code> и <code>to</code>: имя exe строчными, <code>desktop</code> (рабочий стол или нет активного окна) либо пустая строка. Системные окна (панель задач, «Пуск») тоже считаются сменой активного окна и приходят как <code>explorer.exe</code> и т. п.</li>
+<li>Сразу после подписки приходит событие с <code>initial: 1</code> — текущее состояние (если оно подходит под фильтр). Для <code>leave</code> его нет. Остальные события — <code>initial: 0</code>.</li>
+<li><code>seq</code> считается отдельно для каждой подписки, с 1. <b>Пропуск номера = потеряно событие</b> (UDP не гарантирует доставку): перечитайте состояние через <code>GET|context</code>.</li>
+<li>Быстрые переключения (Alt+Tab) сглаживаются паузой около 150 мс: клиент получит только итоговую смену.</li>
+<li>Подписка живёт вместе с сессией. После повторного <code>AUTH</code> (в том числе когда сессия истекла) подписываться нужно заново. Отдельного срока жизни нет.</li>
+<li>Лимит — 10 подписок на клиента; повтор той же пары exe+режим даёт <code>already_subscribed</code>.</li>
+<li>События приходят на тот же сокет, что и ответы, в любой момент, в том числе между вашим запросом и ответом на него. Не считайте первый пришедший пакет ответом: сверяйте <code>reqId</code>. Эталонный клиент складывает события в <code>c.events</code>, а <code>c.wait_event()</code> отдаёт их по одному.</li>
+</ul>
+<h3>Сервер отпустил зажатое</h3>
+<pre><code>← EVENT|hold_released|{"keys":["LButton"],"reason":"timeout"}</code></pre>
+<p>Приходит клиентам с правом <code>hold_keys</code>, когда сервер сам отпустил ваши клавиши или кнопки. Подписываться не нужно. <code>reason</code>: <code>timeout</code> (лимит времени), <code>user_stop</code> (пользователь нажал триггер слоя или «Остановить все макросы»; ваш текущий макрос тоже остановлен), <code>stop</code> (ваш <code>STOP</code>), <code>macro_stopped</code> (макрос прерван), <code>session_replaced</code>, <code>session_expired</code>, <code>server_lock</code>, <code>clients_reloaded</code>, <code>server_stop</code>. Событие может потеряться, поэтому главный источник правды — строка <code>@held</code> в следующем ответе.</p>
+
+<h2 id="shot">9. Скриншоты</h2>
+<div class="note">Сервер сохраняет снимок в файл (<code>Clients\&lt;имя&gt;\cache\…png</code>) и присылает <b>путь</b>. Клиент должен иметь доступ к этой папке (та же машина). Формат — PNG. Сервер хранит последние N снимков (по умолчанию 20) и удаляет старые, поэтому файл нужно забрать сразу.</div>
+<pre><code>SCREENSHOT|full
+SCREENSHOT|window
+SCREENSHOT|client
+SCREENSHOT|area|x1,y1,x2,y2[|screen|window|client]
+SCREENSHOT|cursor|якорь[|размер[|пространство]]</code></pre>
+<ul>
+<li>Ответ <code>full</code> и <code>area</code> (без пространства): <code>OK|reqId|путь</code>. Остальные режимы: JSON <code>{"path","mode","space","anchor","requested_size","actual_x","actual_y","actual_width","actual_height","was_clipped","was_shifted"}</code>. Различать просто: после <code>OK|reqId|</code> идёт <code>{</code> — JSON, иначе путь.</li>
+<li>Якорь: <code>0</code> курсор в центре, <code>1</code> курсор — левый верхний угол, <code>2</code> — правый верхний, <code>3</code> — правый нижний, <code>4</code> — левый нижний.</li>
+<li>Размер: <code>800</code> (квадрат), <code>800,600</code>, <code>800x600</code>, <code>50%</code>, <code>50%,30%</code>, <code>800,50%</code>. Если пропущен — лимит клиента либо весь монитор.</li>
+<li>Пространство: <code>screen</code> (по умолчанию), <code>window</code>, <code>client</code>.</li>
+<li>Область, выходящая за границы, сдвигается внутрь (<code>was_shifted</code>), а если не помещается — уменьшается (<code>was_clipped</code>); сверяйте <code>actual_*</code>.</li>
+<li>Клиент с ограничением по контексту (<code>whitelist</code>) не может снимать пространство <code>screen</code>; <code>window</code> и <code>client</code> разрешены, но нужно активное окно.</li>
+<li><code>SAVE_AREA</code> сохраняет область как <code>MouseImages\имя.png</code> клиента, на неё можно ссылаться в макросах.</li>
+</ul>
+
+<h2 id="code">10. Эталонный клиент (Python 3.8+)</h2>
+<p>Тот же <code>mm_client.py</code>, что лежит рядом, без блока самопроверки. Проверен на мок-сервере, написанном по этой спецификации; <b>с настоящим сервером на Windows пока не запускался</b>, первая проверка — раздел 12.</p>
+<pre><code>#!/usr/bin/env python3
+"""
+mm_client.py — эталонный клиент MouseMacros UDP API (Python 3.8+, только стандартная библиотека).
+
+Протокол: AUTH -&gt; sessionId -&gt; SESS (тело команды после перевода строки). Сервер слушает 127.0.0.1.
+
+    from mm_client import MouseMacrosClient, MmError
+    c = MouseMacrosClient("MyAgent", token, port)
+    c.connect()
+    print(c.request("GET|context"))
+    print(c.request("MACRO|Ctrl+c", timeout=65))
+
+    c.subscribe_context("chrome.exe", "any")      # события о входе в Chrome и выходе из него
+    ev = c.wait_event(timeout=30)                 # {'type': 'context_changed', 'seq': 1, 'from': ..., 'to': ..., 'initial': 1}
+
+    c.request("MACRO|Mouse(100,200,LButton,down)", timeout=65)   # нужно право hold_keys (и mouse_drag)
+    print(c.held)                                 # {'LButton': 0} — что сервер держит зажатым, секунды
+    c.request("MACRO|Mouse(400,300)", timeout=65) # тянем
+    c.request("MACRO|Mouse(400,300,LButton,up)", timeout=65)
+    c.release()                                   # или отпустить всё сразу
+
+Самопроверка без сервера:  python mm_client.py --selftest
+"""
+import json, os, secrets, socket, sys, time
+
+HOST = "127.0.0.1"
+
+
+class MmError(Exception):
+    def __init__(self, code, message=""):
+        super().__init__(f"{code}: {message}")
+        self.code, self.message = code, message
+
+
+class MouseMacrosClient:
+    def __init__(self, name, token, port, host=HOST):
+        self.name, self.token, self.port, self.host = name, token, port, host
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind(("127.0.0.1" if host.startswith("127.") else "", 0))  # ОДИН сокет на всю сессию
+        self.addr = (host, port)
+        self.session = None
+        self.events = []          # накопленные EVENT-пакеты (dict), см. wait_event()
+        self.trace = {}           # отчёт по последнему макросу (из хвоста @trace), см. trace_text()
+        self.held = {}            # что сервер держит зажатым для нас: {'Ctrl': 12, 'LButton': 3} (сек), из хвоста @held
+        self._n = 0
+
+    def _rid(self):
+        self._n += 1
+        return f"{os.getpid():x}-{self._n}-{secrets.token_hex(3)}"
+
+    def _send(self, text):
+        self.sock.sendto(text.encode("utf-8"), self.addr)
+
+    def _recv(self, deadline):
+        """Следующий пакет сервера или None по таймауту."""
+        left = deadline - time.monotonic()
+        if left &lt;= 0:
+            return None
+        self.sock.settimeout(left)
+        try:
+            data, _ = self.sock.recvfrom(65535)
+        except socket.timeout:
+            return None
+        return data.decode("utf-8", "replace")
+
+    def _take_event(self, packet):
+        """EVENT|тип|JSON -&gt; self.events. Возвращает True, если пакет был событием."""
+        if not packet.startswith("EVENT|"):
+            return False
+        _, _, rest = packet.partition("|")
+        typ, _, payload = rest.partition("|")
+        try:
+            ev = json.loads(payload)
+        except ValueError:
+            ev = {"raw": payload}
+        ev["type"] = typ
+        self.events.append(ev)
+        return True
+
+    def _strip_held(self, packet):
+        """Снимает хвостовые строки ответа: "@trace={json}" (отчёт по шагам макроса) и
+        "@held=Ctrl:12s,LButton:3s" (что зажато). Обновляет self.trace и self.held."""
+        self.held = {}
+        self.trace = {}
+        while True:
+            head, sep, tail = packet.rpartition("\n")
+            if sep and tail.startswith("@trace="):
+                try:
+                    self.trace = json.loads(tail[7:])
+                except ValueError:
+                    self.trace = {}
+                packet = head
+            elif sep and tail.startswith("@held="):
+                for item in tail[6:].split(","):
+                    name, _, sec = item.rpartition(":")
+                    if name:
+                        self.held[name] = int(sec.rstrip("s") or 0)
+                packet = head
+            else:
+                return packet
+
+    def connect(self, timeout=3.0, retries=2):
+        """AUTH. Сервер на ошибку входа МОЛЧИТ: единственный признак — таймаут."""
+        for _ in range(retries + 1):
+            rid = self._rid()
+            self._send(f"AUTH|{self.name}|{self.token}|{self.port}|{rid}|1")
+            end = time.monotonic() + timeout
+            while True:
+                r = self._recv(end)
+                if r is None:
+                    break
+                if self._take_event(r):
+                    continue
+                p = r.split("|", 3)             # OK|reqId|session|sessionId
+                if len(p) &gt;= 4 and p[0] == "OK" and p[1] == rid and p[2] == "session":
+                    self.session = p[3].strip()
+                    return self.session
+        raise TimeoutError("сервер не ответил на AUTH: неверное имя/токен/порт, сервер заблокирован или недоступен")
+
+    def request(self, body, timeout=5.0, retries=1):
+        """Отправляет команду и ждёт ответ с тем же requestId.
+        Возвращает (тип, остаток): ('OK', 'done|elapsed=..'), ('PONG', '2026-..').
+        ERR превращается в MmError. Повтор с ТЕМ ЖЕ requestId безопасен для команд, на которые ответ уже
+        отправлялся (сервер дедуплицирует), но НЕ для макросов, пока те выполняются: для них ставьте длинный timeout
+        и retries=0."""
+        if not self.session:
+            raise MmError("no_session", "сначала connect()")
+        rid = self._rid()
+        for _ in range(retries + 1):
+            self._send(f"SESS|{self.session}|{rid}|1\n{body}")      # \n, а не "|" !
+            end = time.monotonic() + timeout
+            while True:
+                r = self._recv(end)
+                if r is None:
+                    break                       # таймаут -&gt; повтор
+                if self._take_event(r):         # событие может прийти между запросом и ответом
+                    continue
+                r = self._strip_held(r)
+                p = r.split("|", 2)
+                if len(p) &gt;= 2 and p[1] == rid:
+                    if p[0] == "ERR":
+                        code, _, msg = (p[2] if len(p) &gt; 2 else "").partition("|")
+                        raise MmError(code, msg)
+                    return p[0], (p[2] if len(p) &gt; 2 else "")
+        raise TimeoutError("нет ответа: сессия истекла (сервер молча отбрасывает неизвестные сессии) — вызовите connect() заново")
+
+    def subscribe_context(self, exe=None, mode=None):
+        """Подписка на смену активного приложения. Нужно право subscribe_context.
+        exe=None: все переключения; exe='chrome.exe': вход (mode 'enter'), 'leave' — выход, 'any' — оба.
+        Сразу после подписки приходит событие с initial=1 (если текущее состояние подходит под фильтр)."""
+        body = "SUBSCRIBE|context"
+        if exe:
+            body += "|" + exe + ("|" + mode if mode else "")
+        return self.request(body)
+
+    def unsubscribe_context(self, exe=None, mode=None):
+        body = "UNSUBSCRIBE|context"
+        if exe:
+            body += "|" + exe + ("|" + mode if mode else "")
+        return self.request(body)
+
+    def release(self, key="all"):
+        """Отпустить всё ('all') или одну клавишу/кнопку, которую сервер держит зажатой."""
+        return self.request("RELEASE|" + key)
+
+    def trace_text(self):
+        """Отчёт последнего макроса в виде короткого текста (для лога или промпта ИИ)."""
+        t = self.trace
+        if not t:
+            return ""
+        wins = {w["id"]: w for w in t.get("wins", [])}
+
+        def w(i):
+            x = wins.get(i)
+            return f'{x.get("exe", "?")} "{x.get("title", "")}"' if x else "-"
+
+        out = [f'macro: {t.get("ran", 0)} шагов, {t.get("ms", 0)} мс; окно {w(t.get("win0"))} -&gt; {w(t.get("win1"))}'
+               + (" (СМЕНИЛОСЬ)" if t.get("changed") else "")]
+        for k in t.get("warns", []):
+            out.append(f"  ! {k}")
+        for st in t.get("steps", []):
+            line = f'  #{st["n"]} {st["ty"]} {st.get("a", "")} [{st["st"]}] в {w(st.get("w"))}'
+            if st.get("w2"):
+                line += f' -&gt; {w(st["w2"])}'
+            if st.get("under"):
+                line += f' курсор {st.get("cur")} над {w(st["under"])} rel={st.get("rel")} {st.get("cursor", "")}'
+            for k in ("fc", "menu", "clip", "warn", "err"):
+                if st.get(k):
+                    line += f" {k}={st[k]}"
+            if st.get("ev"):
+                line += " ev=" + "; ".join(st["ev"])
+            out.append(line)
+        return "\n".join(out)
+
+    def get_held(self):
+        """{'held': [{'key': 'Ctrl', 'kind': 'key', 'sec': 12}, ...], 'max_hold_ms': 180000}"""
+        return json.loads(self.request("GET|held")[1])
+
+    def wait_event(self, timeout=10.0):
+        """Следующее событие (dict) или None по таймауту. События, пришедшие во время request(), уже лежат в очереди."""
+        end = time.monotonic() + timeout
+        while True:
+            if self.events:
+                return self.events.pop(0)
+            r = self._recv(end)
+            if r is None:
+                return None
+            self._take_event(r)
+
+
+if __name__ == "__main__":
+    print(__doc__)
+</code></pre>
+<h3>Пример</h3>
+<pre><code>from mm_client import MouseMacrosClient, MmError
+
+c = MouseMacrosClient("MyAgent", "&lt;токен&gt;", 34600)
+c.connect()
+print(c.request("GET|permissions"))                       # ('OK', 'get_context, ...')
+print(c.request("GET|context"))
+try:
+    print(c.request("MACRO|Ctrl+c", timeout=65, retries=0))   # ждём ответ по завершении, не повторяем
+except MmError as e:
+    print("отказ:", e.code, e.message)
+
+c.subscribe_context("chrome.exe", "any")        # нужно право subscribe_context
+while True:
+    ev = c.wait_event(timeout=60)                # {'type': 'context_changed', 'seq': 2, 'from': ..., 'to': ..., 'initial': 0}
+    if ev: print(ev["from"], "->", ev["to"])
+
+# удержание: нужно право hold_keys (и mouse_drag для мыши)
+c.request("MACRO|Mouse(200,300,LButton,down)", timeout=65, retries=0)
+print(c.held)                                    # {'LButton': 0} — из строки @held последнего ответа
+c.request("MACRO|Mouse(600,300)", timeout=65, retries=0)
+c.request("MACRO|Mouse(600,300,LButton,up)", timeout=65, retries=0)
+c.release()                                      # на всякий случай: отпустить всё</code></pre>
+
+<h2 id="pit">11. Ловушки</h2>
+<ol>
+<li>Тело в <code>SESS</code> отделяется <code>\n</code>, а не <code>|</code>.</li>
+<li>Ждать <code>ERR</code> на неверный токен, порт или истёкшую сессию бессмысленно: ответа не будет.</li>
+<li>Один сокет на всю сессию; иначе ответы уйдут на старый адрес.</li>
+<li>Пакет не больше 8192 байт: большие данные режьте на куски.</li>
+<li>Повтор макроса с тем же <code>reqId</code>, пока он выполняется, ставит его в очередь второй раз.</li>
+<li>Для всех команд запуска нужно ещё право <code>exec_raw_macro</code>, а для <code>stop</code> — оно же.</li>
+<li>Скриншот — это путь на машине сервера (PNG), а не картинка.</li>
+<li>События приходят на тот же сокет, что и ответы: сверяйте <code>reqId</code>, не берите первый пакет за ответ. Пропуск <code>seq</code> — повод перечитать <code>GET|context</code>.</li>
+<li>Подписки не переживают новый <code>AUTH</code>: после переподключения подпишитесь заново.</li>
+<li>Строку <code>@held=…</code> отрезайте до разбора ответа, иначе JSON не распарсится. Новый <code>AUTH</code> отпускает всё зажатое.</li>
+<li>Токен нельзя хранить в открытом виде и писать в логи; он передаётся по сети открытым текстом (только loopback).</li>
+<li>Если команды вдруг перестали отвечать — сессия истекла или сервер заблокирован: пройдите <code>AUTH</code> заново.</li>
+</ol>
+
+<h2 id="smoke">12. Проверка на живом сервере</h2>
+<ol>
+<li>В редакторе клиентов создать клиента (например, <code>Test</code>) с правами <code>get_context</code> и <code>get_cursor_pos</code>; записать порт и токен. Сервер должен быть разблокирован.</li>
+<li><code>connect()</code>. Успех — получен <code>sessionId</code>. Таймаут — неверное имя, токен или порт, сервер заблокирован.</li>
+<li><code>ping</code> → <code>PONG</code>; <code>GET|permissions</code> → ваши права; <code>GET|context</code> → JSON.</li>
+<li><code>MACRO|Ctrl+c</code> без права → <code>ERR|…|no_permission|exec_raw_macro required</code>.</li>
+<li>Выдать <code>exec_raw_macro</code> и повторить: должен прийти <code>OK|…|done|…</code>.</li>
+<li>Выдать <code>subscribe_context</code>, вызвать <code>subscribe_context("notepad.exe", "any")</code> и переключаться между Блокнотом и другими окнами: должны приходить <code>EVENT</code> со смежными <code>seq</code>; сразу после подписки — событие с <code>initial: 1</code>, если Блокнот сейчас активен.</li>
+<li>Выдать <code>hold_keys</code> и <code>mouse_drag</code>. <code>MACRO|Mouse(…,LButton,down)</code> → в ответе строка <code>@held=LButton:0s</code>; <code>ping</code> через пару секунд → <code>@held=LButton:2s</code>; <code>RELEASE|all</code> → <code>released|LButton</code>, строки больше нет. Ещё раз зажать и нажать триггер слоя: должно прийти <code>EVENT|hold_released</code> с <code>reason: user_stop</code>.</li>
+<li>Подождать дольше <code>session_timeout</code> (или временно уменьшить его) и убедиться, что клиент после тишины переподключается сам.</li>
+</ol>
+
+</body>
+</html>

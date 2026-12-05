@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MouseMacros — руководство</title>
+<style>
+:root{
+  --bg:#1e1f22; --bg2:#26282c; --bg3:#191a1d; --panel:#2b2d31;
+  --txt:#e3e5e8; --dim:#9599a1; --accent:#8ab4f8; --green:#4ade80;
+  --orange:#ff9f43; --red:#ff5c5c; --yellow:#ffd24a; --purple:#c58af9;
+  --border:#3a3c40; --code-bg:#15161a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.65}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code{background:var(--code-bg);border:1px solid var(--border);border-radius:4px;
+  padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:13px;color:#ffd24a}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;
+  padding:14px 18px;overflow-x:auto;font-family:Consolas,monospace;font-size:13px;line-height:1.6}
+pre code{background:none;border:none;padding:0;color:#a5d6ff}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--accent);font-weight:600}
+tr:nth-child(even) td{background:rgba(255,255,255,0.02)}
+h1,h2,h3,h4{line-height:1.3;color:#fff;margin-top:1.2em}
+h2{border-bottom:2px solid var(--border);padding-bottom:8px;margin-top:52px}
+h3{margin-top:28px;color:var(--accent)}
+h4{margin-top:20px;color:var(--yellow);font-size:15px}
+hr{border:none;border-top:1px solid var(--border);margin:30px 0}
+
+.layout{display:flex;min-height:100vh}
+.sidebar{width:290px;background:var(--bg3);border-right:1px solid var(--border);
+  position:fixed;top:0;left:0;bottom:0;overflow-y:auto;padding:20px 14px 60px}
+.sidebar h2{font-size:15px;margin:0 0 14px;border:none;color:#fff}
+.sidebar .logo{color:var(--accent);font-weight:700}
+.sidebar ul{list-style:none;padding-left:0;margin:0 0 4px}
+.sidebar ul ul{padding-left:14px;margin-top:2px}
+.sidebar li{margin:2px 0}
+.sidebar a{color:var(--dim);font-size:13px;display:block;padding:3px 6px;border-radius:4px}
+.sidebar a:hover{color:var(--accent);background:var(--panel);text-decoration:none}
+.sidebar .grp{color:var(--accent);font-weight:600;font-size:11px;margin-top:16px;
+  text-transform:uppercase;letter-spacing:0.6px}
+.content{margin-left:290px;padding:32px 46px 100px;max-width:1000px}
+
+.hero{background:linear-gradient(135deg, #26282c 0%, #1a1c20 100%);
+  border:1px solid var(--border);border-radius:14px;padding:32px 36px;margin-bottom:24px}
+.hero h1{margin:0 0 8px;font-size:32px}
+.hero p{margin:0 0 18px;color:var(--dim);font-size:15px;max-width:720px}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px}
+.hero-cta a{background:var(--accent);color:#0a1420;padding:9px 18px;border-radius:8px;
+  font-weight:600;font-size:14px}
+.hero-cta a.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hero-cta a:hover{text-decoration:none;opacity:.85}
+
+.note,.warn,.tip,.new{border-radius:8px;padding:12px 16px;margin:16px 0;border-left:4px solid}
+.note{background:rgba(138,180,248,0.08);border-color:var(--accent)}
+.warn{background:rgba(255,210,74,0.08);border-color:var(--yellow)}
+.tip{background:rgba(74,222,128,0.08);border-color:var(--green)}
+.new{background:rgba(197,138,249,0.10);border-color:var(--purple)}
+.note b,.warn b,.tip b,.new b{display:block;margin-bottom:4px}
+.note b{color:var(--accent)} .warn b{color:var(--yellow)} .tip b{color:var(--green)} .new b{color:var(--purple)}
+
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;margin-left:6px}
+.b-blue{background:rgba(138,180,248,.15);color:var(--accent)}
+.b-green{background:rgba(74,222,128,.15);color:var(--green)}
+.b-orange{background:rgba(255,159,67,.15);color:var(--orange)}
+.b-yellow{background:rgba(255,210,74,.15);color:var(--yellow)}
+.b-purple{background:rgba(197,138,249,.18);color:var(--purple)}
+.b-red{background:rgba(255,92,92,.15);color:var(--red)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin:12px 0}
+.card h4{margin-top:0}
+.card .small{color:var(--dim);font-size:13px}
+
+.steps{display:flex;flex-direction:column;gap:14px}
+.step{background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  padding:16px 20px;position:relative;margin-top:8px}
+.step .num{position:absolute;top:-12px;left:16px;background:var(--accent);color:#0a1420;
+  width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px}
+.step h3{margin:6px 0 10px;font-size:17px}
+
+.kbd{background:var(--panel);border:1px solid var(--border);border-bottom-width:2px;
+  border-radius:4px;padding:1px 7px;font-family:Consolas,monospace;font-size:12px;color:#fff}
+
+small, .small{font-size:13px;color:var(--dim)}
+
+.try-box{background:rgba(74,222,128,0.05);border:1px solid rgba(74,222,128,0.3);
+  border-radius:10px;padding:16px 20px;margin:16px 0}
+.try-box h4{color:var(--green);margin-top:0}
+
+.lvl-banner{background:linear-gradient(90deg, rgba(197,138,249,.15), rgba(138,180,248,.08));
+  border:1px solid rgba(197,138,249,.35);border-radius:10px;padding:18px 22px;margin:24px 0}
+.lvl-banner h3{margin-top:0;color:var(--purple)}
+.lvl-banner p:last-child{margin-bottom:0}
+
+ol{padding-left:22px}
+.grid2>*{min-width:0}
+pre{max-width:100%}
+@media(max-width:860px){
+  .layout{display:block}
+  .sidebar{position:static;width:auto;border-right:none;border-bottom:1px solid var(--border);padding:16px}
+  .content{margin-left:0;padding:20px 16px 80px}
+  .hero{padding:22px 18px}
+  .hero h1{font-size:26px}
+  table{display:block;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="sidebar">
+  <h2><span class="logo">🖱 MouseMacros</span><br><small style="color:var(--dim);font-weight:400">Руководство пользователя</small></h2>
+
+  <div class="grp">Начало</div>
+  <ul>
+    <li><a href="#what">1. Что это и зачем</a></li>
+    <li><a href="#install">2. Установка</a></li>
+    <li><a href="#first">3. Первая настройка за 2 минуты</a></li>
+    <li><a href="#read-line">4. Как читать строку настройки</a></li>
+    <li><a href="#key-names">5. Как называются кнопки</a></li>
+    <li><a href="#demo">6. Что уже работает «из коробки»</a></li>
+  </ul>
+
+  <div class="grp">Основы</div>
+  <ul>
+    <li><a href="#recipes">7. Готовые рецепты</a></li>
+    <li><a href="#gestures-quick">8. Жесты мышью</a></li>
+    <li><a href="#per-program">9. Разные программы — разные действия</a></li>
+    <li><a href="#layers">10. Слои: больше действий на тех же кнопках</a></li>
+  </ul>
+
+  <div class="grp">Что можно назначить</div>
+  <ul>
+    <li><a href="#value-types">Таблица всех действий</a></li>
+    <li><a href="#macros">Цепочки действий (макросы)</a></li>
+    <li><a href="#hold">Удержание</a></li>
+    <li><a href="#loops">Повторы [N]</a></li>
+    <li><a href="#cycles">По очереди: A || B</a></li>
+    <li><a href="#launch">Запуск программ и файлов</a></li>
+    <li><a href="#paths">Пути к файлам</a></li>
+    <li><a href="#mouse-syntax">Мышь: Mouse(...)</a></li>
+    <li><a href="#special-cmds">Служебные команды</a></li>
+  </ul>
+
+  <div class="grp">Для продвинутых</div>
+  <ul>
+    <li><a href="#input">Особые кнопки: [Input]</a></li>
+    <li><a href="#level2">Режимы внутри программ</a></li>
+    <li><a href="#bridge-blender">Мост для Blender</a></li>
+    <li><a href="#bridge-3dsmax">Мост для 3ds Max</a></li>
+    <li><a href="#bridge-browser">Мост для браузера</a></li>
+    <li><a href="#bridge-url">Браузер без моста: url</a></li>
+    <li><a href="#ai-recipe">Мост для любой программы</a></li>
+    <li><a href="#gestures">Жесты подробно</a></li>
+    <li><a href="#mmf">Условные макросы .mmf</a></li>
+  </ul>
+
+  <div class="grp">Справочник</div>
+  <ul>
+    <li><a href="#file-structure">Устройство settings.ini</a></li>
+    <li><a href="#search">Какая строка сработает</a></li>
+    <li><a href="#settings-general">[Settings] — основное</a></li>
+    <li><a href="#settings-layers">[Settings] — слои</a></li>
+    <li><a href="#settings-timings">[Settings] — тайминги</a></li>
+    <li><a href="#settings-gestures">[Settings] — жесты</a></li>
+    <li><a href="#settings-mouse">[Settings] — мышь и анимации</a></li>
+    <li><a href="#settings-ocr">[Settings] — распознавание</a></li>
+    <li><a href="#program-paths">[ProgramPaths]</a></li>
+    <li><a href="#context-rules">[ContextRules]</a></li>
+    <li><a href="#profile-options">Опции раздела программы</a></li>
+  </ul>
+
+  <div class="grp">Помощь</div>
+  <ul>
+    <li><a href="#troubleshooting">Если что-то не работает</a></li>
+    <li><a href="#glossary">Словарик</a></li>
+    <li><a href="#cheatsheet">Шпаргалка</a></li>
+    <li><a href="#gui">Графический редактор</a></li>
+  </ul>
+</nav>
+
+<main class="content">
+
+<div class="hero">
+  <h1>MouseMacros</h1>
+  <p>Программа для Windows, которая даёт любой клавише, сочетанию или кнопке мыши новое действие: вставить текст, открыть папку, переключить вкладку, нажать за тебя десять кнопок подряд. Можно рисовать мышью жесты, а одна и та же кнопка может делать разное в разных программах.</p>
+  <p>Всё настраивается в одном текстовом файле <code>settings.ini</code>. Программировать не нужно: одна строка — одно правило.</p>
+  <div class="hero-cta">
+    <a href="#install">Установить →</a>
+    <a class="alt" href="#first">Первая настройка</a>
+    <a class="alt" href="#cheatsheet">Шпаргалка</a>
+    <a class="alt" href="MouseMacros_guide_en.html">🇬🇧 English version</a>
+  </div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="what">1. Что это и зачем</h2>
+
+<p>Представь, что у каждой кнопки можно поменять назначение. Например:</p>
+<ul>
+  <li>боковая кнопка мыши вставляет твой email;</li>
+  <li><span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">D</span> открывает папку «Загрузки»;</li>
+  <li>жест «зажал правую кнопку и провёл влево» листает страницу назад;</li>
+  <li>колёсико с <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span> меняет громкость;</li>
+  <li>в браузере тот же жест переключает вкладку, а в Проводнике — поднимает на папку выше.</li>
+</ul>
+<p>MouseMacros работает в фоне, поверх всех программ. Пока ты не нажал назначенную кнопку, он ничего не делает и ничему не мешает.</p>
+
+<div class="grid2">
+  <div class="card">
+    <h4>🎯 Кому пригодится</h4>
+    <ul>
+      <li>Всем, кто много раз в день повторяет одни и те же действия</li>
+      <li>Владельцам мышей с боковыми кнопками</li>
+      <li>Тем, кто работает в графике, 3D, видео (Photoshop, Blender, 3ds Max…)</li>
+      <li>Тем, кто не хочет запоминать сотни горячих клавиш</li>
+      <li>Тем, у кого устают руки от неудобных сочетаний</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>🚫 Кому не подойдёт</h4>
+    <ul>
+      <li>Пользователям macOS и Linux — программа только для Windows</li>
+      <li>Тем, кто совсем не хочет открывать текстовый файл</li>
+      <li>В онлайн-играх с античитом: такие программы там могут быть запрещены</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="install">2. Установка</h2>
+
+<div class="steps">
+  <div class="step"><span class="num">1</span>
+    <h3>Установи AutoHotkey v2</h3>
+    <p>MouseMacros написан на языке AutoHotkey, поэтому сначала нужна сама программа AutoHotkey. Скачай её с сайта <b>autohotkey.com</b> и установи. Выбирай <b>версию 2</b> (v2), не v1.</p>
+  </div>
+  <div class="step"><span class="num">2</span>
+    <h3>Распакуй архив MouseMacros</h3>
+    <p>Подойдёт любая папка, например <code>C:\Tools\MouseMacros\</code>. Можно и на флешку: все пути внутри считаются от папки программы. Внутри должны лежать рядом файл <code>MouseMacros_A_4.ahk</code>, файл <code>settings.ini</code> и папки <code>Modules\</code> и <code>Lib\</code>. Ничего не перекладывай по отдельности.</p>
+  </div>
+  <div class="step"><span class="num">3</span>
+    <h3>Запусти</h3>
+    <p>Дважды щёлкни <code>MouseMacros_A_4.ahk</code>. Возле часов (в области уведомлений, «трее») появится значок. Если Windows покажет синее окно SmartScreen, нажми «Подробнее» → «Выполнить в любом случае». Так Windows реагирует на любые скрипты, скачанные из интернета.</p>
+    <p class="small">Значок не появился? Проверь, что установлен именно AutoHotkey v2, и запусти ещё раз.</p>
+  </div>
+  <div class="step"><span class="num">4</span>
+    <h3>Автозапуск вместе с Windows (по желанию)</h3>
+    <p>Правый клик по <code>MouseMacros_A_4.ahk</code> → «Создать ярлык». Нажми <span class="kbd">Win</span>+<span class="kbd">R</span>, впиши <code>shell:startup</code> и нажми <span class="kbd">Enter</span>. Откроется папка «Автозагрузка». Перетащи туда ярлык.</p>
+  </div>
+</div>
+
+<div class="note"><b>Про права администратора</b>
+Если какая-то программа запущена «от имени администратора», Windows не даёт обычным программам нажимать в ней кнопки. Если в такой программе привязки не срабатывают, запусти MouseMacros тоже от администратора (правый клик → «Запуск от имени администратора»).</div>
+
+<!-- ======================================================= -->
+<h2 id="first">3. Первая настройка за 2 минуты</h2>
+
+<div class="steps">
+  <div class="step"><span class="num">1</span>
+    <h3>Открой файл настроек</h3>
+    <p>Нажми <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">S</span>. Или: правый клик по значку в трее → «Открыть settings.ini». Файл откроется в Блокноте.</p>
+  </div>
+  <div class="step"><span class="num">2</span>
+    <h3>Найди раздел <code>[default]</code> и допиши строку</h3>
+<pre><code>[default]
+Ctrl+Alt+M = "мой.адрес@example.com"</code></pre>
+    <p>Вместо адреса впиши свой. Кавычки нужны: они означают «напечатать этот текст».</p>
+  </div>
+  <div class="step"><span class="num">3</span>
+    <h3>Сохрани и перезапусти</h3>
+    <p>Сохрани файл (<span class="kbd">Ctrl</span>+<span class="kbd">S</span>) и нажми <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">R</span>: MouseMacros перечитает настройки. Это нужно делать после каждой правки.</p>
+  </div>
+  <div class="step"><span class="num">4</span>
+    <h3>Проверь</h3>
+    <p>Встань в любое поле ввода (браузер, Блокнот, мессенджер) и нажми <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">M</span>. Напечатается адрес. Готово: это и есть привязка.</p>
+  </div>
+</div>
+
+<div class="tip"><b>Какие кнопки брать для своих привязок</b>
+Те, которыми ты не пользуешься по прямому назначению:
+<ul>
+  <li>сочетания с <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span> или <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span> + буква или цифра;</li>
+  <li>боковые кнопки мыши <code>XButton1</code> и <code>XButton2</code>;</li>
+  <li>колёсико и кнопку колёсика вместе с <span class="kbd">Ctrl</span>/<span class="kbd">Alt</span>/<span class="kbd">Shift</span>;</li>
+  <li>жесты мышью (см. раздел 8);</li>
+  <li>редкие клавиши, если они у тебя есть: <code>ScrollLock</code>, <code>Pause</code>, <code>AppsKey</code> (клавиша «меню»).</li>
+</ul>
+Если у твоей мыши или клавиатуры есть дополнительные программируемые кнопки, их тоже можно использовать. Об этом в разделе <a href="#input">«Особые кнопки»</a>.</div>
+
+<!-- ======================================================= -->
+<h2 id="read-line">4. Как читать строку настройки</h2>
+
+<p>Каждая привязка — одна строка из двух частей:</p>
+<pre><code>ЧТО НАЖАЛ  =  ЧТО СДЕЛАТЬ    ; комментарий (необязательно)</code></pre>
+
+<table>
+<tr><th>Строка</th><th>По-человечески</th></tr>
+<tr><td><code>XButton2 = Ctrl+c</code></td><td>Нажал боковую кнопку мыши — скрипт нажимает <span class="kbd">Ctrl</span>+<span class="kbd">C</span> (копировать).</td></tr>
+<tr><td><code>Ctrl+Alt+M = "привет"</code></td><td>Нажал <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">M</span> — печатается слово «привет».</td></tr>
+<tr><td><code>Ctrl+Alt+D = Win+r, 150, "shell:downloads", Enter</code></td><td>Нажать <span class="kbd">Win</span>+<span class="kbd">R</span>, подождать 150 мс, напечатать текст, нажать <span class="kbd">Enter</span>. Через запятую идут шаги по порядку.</td></tr>
+<tr><td><code>RButton+GestureLineL = Alt+Left</code></td><td>Зажал правую кнопку мыши, провёл линию влево — «Назад».</td></tr>
+</table>
+
+<ul>
+  <li>Знак <code>;</code> начинает комментарий: всё после него скрипт не читает.</li>
+  <li>Большие и маленькие буквы в названиях кнопок не важны: <code>ctrl+c</code> = <code>Ctrl+C</code>.</li>
+  <li>Порядок модификаторов не важен: <code>Ctrl+Shift+A</code> = <code>Shift+Ctrl+A</code>.</li>
+  <li>Время пишется в миллисекундах: 1000 мс = 1 секунда.</li>
+  <li>Длинную строку можно перенести: поставь <code>\</code> в конце строки и продолжи на следующей.</li>
+</ul>
+
+<!-- ======================================================= -->
+<h2 id="key-names">5. Как называются кнопки</h2>
+
+<p>Используются английские названия. Самые нужные:</p>
+<table>
+<tr><th>Что</th><th>Как писать</th></tr>
+<tr><td>Модификаторы</td><td><code>Ctrl</code>, <code>Alt</code>, <code>Shift</code>, <code>Win</code></td></tr>
+<tr><td>Буквы и цифры</td><td><code>a</code> … <code>z</code>, <code>0</code> … <code>9</code> (буквы — латиницей, даже для русской раскладки)</td></tr>
+<tr><td>Функциональные</td><td><code>F1</code> … <code>F24</code></td></tr>
+<tr><td>Основные</td><td><code>Enter</code>, <code>Escape</code>, <code>Space</code>, <code>Tab</code>, <code>Backspace</code>, <code>Delete</code>, <code>Insert</code></td></tr>
+<tr><td>Навигация</td><td><code>Up</code>, <code>Down</code>, <code>Left</code>, <code>Right</code>, <code>Home</code>, <code>End</code>, <code>PgUp</code>, <code>PgDn</code></td></tr>
+<tr><td>Цифровой блок</td><td><code>Numpad0</code> … <code>Numpad9</code>, <code>NumpadAdd</code> (+), <code>NumpadSub</code> (−), <code>NumpadEnter</code></td></tr>
+<tr><td>Редкие</td><td><code>CapsLock</code>, <code>ScrollLock</code>, <code>Pause</code>, <code>PrintScreen</code>, <code>AppsKey</code> (клавиша «меню»)</td></tr>
+<tr><td>Мультимедиа</td><td><code>Volume_Up</code>, <code>Volume_Down</code>, <code>Volume_Mute</code>, <code>Media_Play_Pause</code>, <code>Media_Next</code>, <code>Media_Prev</code></td></tr>
+<tr><td>Мышь</td><td><code>LButton</code> (левая), <code>RButton</code> (правая), <code>MButton</code> (колёсико), <code>XButton1</code> (боковая «назад»), <code>XButton2</code> (боковая «вперёд»)</td></tr>
+<tr><td>Колёсико</td><td><code>WheelUp</code>, <code>WheelDown</code>, <code>WheelLeft</code>, <code>WheelRight</code></td></tr>
+</table>
+<p class="small">Не знаешь, как называется кнопка? Запусти отладочный оверлей (<span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">O</span> в демо-настройках) и нажми её: оверлей покажет имя.</p>
+
+<!-- ======================================================= -->
+<h2 id="demo">6. Что уже работает «из коробки»</h2>
+
+<p>В комплекте идёт <code>settings.ini</code> с примерами. Они безопасны и работают на любой клавиатуре и мыши. Попробуй, а потом меняй под себя.</p>
+
+<table>
+<tr><th>Нажми</th><th>Что произойдёт</th></tr>
+<tr><td><code>Ctrl+Alt+R</code></td><td>Перезапуск скрипта (после правки настроек)</td></tr>
+<tr><td><code>Ctrl+Alt+S</code></td><td>Открыть <code>settings.ini</code></td></tr>
+<tr><td><code>Ctrl+Alt+M</code></td><td>Напечатать email (поменяй на свой)</td></tr>
+<tr><td><code>Ctrl+Alt+P</code></td><td>Подпись письма в две строки</td></tr>
+<tr><td><code>Ctrl+Alt+N</code></td><td>Блокнот: открыть, а повторно — свернуть или развернуть</td></tr>
+<tr><td><code>Ctrl+Alt+D</code></td><td>Открыть папку «Загрузки»</td></tr>
+<tr><td><code>Ctrl+Alt+V</code></td><td>Развернуть окно, повторно — вернуть как было</td></tr>
+<tr><td><code>Ctrl+Alt</code> + колёсико</td><td>Громкость; <code>Ctrl+Alt</code> + клик колёсиком — выключить звук</td></tr>
+<tr><td><code>Ctrl+Alt+J</code></td><td>10 раз стрелку «вниз»</td></tr>
+<tr><td><code>Ctrl+Alt+K</code></td><td>Узнать координаты курсора</td></tr>
+<tr><td><code>Ctrl+Alt+O</code></td><td>Отладочный оверлей: показывает, какие кнопки нажимаются</td></tr>
+<tr><td>Жесты правой кнопкой</td><td>← назад, → вперёд, ↑ развернуть окно, ↓ свернуть, Z — рабочий стол</td></tr>
+<tr><td>В браузере</td><td>← / → — соседняя вкладка, незамкнутый круг — новая вкладка, замкнутый круг — закрыть вкладку</td></tr>
+<tr><td>В Проводнике</td><td>Жест ↑ — на папку выше; держишь боковую «вперёд» — будто держишь <span class="kbd">Ctrl</span></td></tr>
+<tr><td><code>Ctrl+Alt+Space</code>, потом…</td><td>Слой: боковые кнопки мыши делают «отменить/повторить», колёсико — скриншот области</td></tr>
+</table>
+
+<div class="warn"><b>Ctrl+Alt и раскладки</b>
+В некоторых раскладках (польская, немецкая и др.) <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+буква печатает специальные символы. Если пользуешься такой раскладкой, замени в настройках <code>Ctrl+Alt</code> на <code>Ctrl+Shift</code> или <code>Win+Alt</code>.</div>
+
+<!-- ======================================================= -->
+<h2 id="recipes">7. Готовые рецепты</h2>
+<p>Скопируй нужное в раздел <code>[default]</code>, сохрани и нажми <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">R</span>.</p>
+
+<div class="grid2">
+<div class="card"><h4>📧 Текст одной кнопкой</h4>
+<pre><code>Ctrl+Alt+M = "my@example.com"</code></pre>
+<p class="small">Адрес, телефон, номер карты лояльности, шаблон ответа.</p></div>
+
+<div class="card"><h4>✉️ Подпись в несколько строк</h4>
+<pre><code>Ctrl+Alt+P = "С уважением,", Shift+Enter, \
+             "Иван"</code></pre>
+<p class="small"><code>Shift+Enter</code> — перенос строки без отправки сообщения. Каждый текст в кавычках пишется на своей строке: перенос делается знаком <code>\</code> в конце строки.</p></div>
+
+<div class="card"><h4>🖱 Боковая кнопка = копировать / вставить</h4>
+<pre><code>XButton2 = Ctrl+c
+XButton1 = Ctrl+v</code></pre>
+<p class="small">Учти: «назад/вперёд» в браузере с этих кнопок уйдут. Их можно вернуть жестами.</p></div>
+
+<div class="card"><h4>🔊 Громкость колёсиком</h4>
+<pre><code>Ctrl+Alt+WheelUp = Volume_Up
+Ctrl+Alt+WheelDown = Volume_Down</code></pre></div>
+
+<div class="card"><h4>📂 Открыть папку</h4>
+<pre><code>Ctrl+Alt+D = Win+r, 150, "shell:downloads", Enter</code></pre>
+<p class="small">Вместо <code>shell:downloads</code> можно любой путь, например <code>"D:\Фото"</code>.</p></div>
+
+<div class="card"><h4>🚀 Программа: открыть или переключиться</h4>
+<pre><code>Ctrl+Alt+N = notepad.exe
+Ctrl+Alt+N = [notepad.exe]</code></pre>
+<p class="small">Первая строка: открыть или перейти. Вторая (в квадратных скобках): то же, а повторное нажатие сворачивает. Выбери одну. Если программа уже открыта, скрипт переключится на неё, а не откроет вторую копию.</p></div>
+
+<div class="card"><h4>🔁 Две команды по очереди</h4>
+<pre><code>Ctrl+Alt+V = Win+Up || Win+Down</code></pre>
+<p class="small">Первое нажатие — развернуть окно, второе — вернуть, третье — снова развернуть.</p></div>
+
+<div class="card"><h4>✋ Кнопка мыши вместо Ctrl</h4>
+<pre><code>XButton2 = (Ctrl)</code></pre>
+<p class="small">Пока держишь боковую кнопку, будто держишь <span class="kbd">Ctrl</span>. Удобно выделять файлы по одному.</p></div>
+
+<div class="card"><h4>🖱 Один клик = двойной</h4>
+<pre><code>XButton1 = LButton, 50, [2]</code></pre>
+<p class="small">Боковая кнопка делает двойной клик левой.</p></div>
+
+<div class="card"><h4>⌨️ Цепочка действий</h4>
+<pre><code>Ctrl+Alt+A = Ctrl+a, 50, Ctrl+c, 50, Ctrl+t, 100, Ctrl+v, Enter</code></pre>
+<p class="small">Выделить всё, скопировать, открыть новую вкладку, вставить, Enter. Получается поиск выделенного текста.</p></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="gestures-quick">8. Жесты мышью</h2>
+<p>Жест — это фигура, нарисованная мышью с зажатой кнопкой. Зажал <b>правую</b> кнопку, провёл линию, отпустил — выполнилось действие. Если мышь не сдвинулась, это обычный правый клик, и контекстное меню работает как раньше.</p>
+<pre><code>[default]
+RButton+GestureLineL = Alt+Left      ; линия влево  — назад
+RButton+GestureLineR = Alt+Right     ; линия вправо — вперёд
+RButton+GestureB_T = Win+Up          ; снизу вверх  — развернуть окно
+RButton+GestureT_B = Win+Down        ; сверху вниз  — свернуть
+RButton+GestureZ = Win+d             ; буква Z      — рабочий стол
+RButton+GestureClose = Ctrl+w        ; замкнутый круг — закрыть вкладку</code></pre>
+<p>Во время рисования за курсором тянется цветной след: видно, что жест начался.</p>
+<div class="tip"><b>Не срабатывает?</b>
+Рисуй увереннее и крупнее: короткое движение считается кликом. Включи <code>ShowDebugTooltip = 1</code> в <code>[Settings]</code>, и скрипт будет подписывать, что распознал. Подробности — в разделе <a href="#gestures">«Жесты подробно»</a>.</div>
+
+<!-- ======================================================= -->
+<h2 id="per-program">9. Разные программы — разные действия</h2>
+<p>Кроме общего раздела <code>[default]</code> можно сделать раздел для конкретной программы. Он называется по имени её файла:</p>
+<pre><code>[default]
+RButton+GestureLineL = Alt+Left          ; везде: назад
+
+[chrome.exe]
+RButton+GestureLineL = Ctrl+Shift+Tab    ; в Chrome: предыдущая вкладка
+
+[explorer.exe]
+RButton+GestureB_T = Alt+Up              ; в Проводнике: папка выше</code></pre>
+<p>Строка из раздела программы важнее строки из <code>[default]</code>. Если у программы нет своей строки на эту кнопку, сработает общая.</p>
+
+<div class="note"><b>Как узнать имя программы (.exe)?</b>
+Самый простой способ: переключись в нужную программу и нажми <code>Ctrl+Alt+Shift+P</code> (команда <code>AddNewProfile</code>). Скрипт сам добавит в <code>settings.ini</code> раздел с правильным именем. Другой способ: Диспетчер задач (<span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">Esc</span>) → правый клик по программе → «Подробно».</div>
+
+<!-- ======================================================= -->
+<h2 id="layers">10. Слои: больше действий на тех же кнопках</h2>
+<p>Слой — это как <span class="kbd">Shift</span> для всех кнопок сразу. Нажимаешь кнопку-переключатель, и в течение 1,5 секунды остальные кнопки делают другое. Потом всё возвращается.</p>
+<pre><code>[Settings]
+LayerTriggers = Ctrl+Alt+Space       ; переключатель слоя
+
+[default]
+XButton1 = Alt+Left                  ; просто боковая кнопка — назад
+XButton1_la = Ctrl+z                 ; после Ctrl+Alt+Space — отменить</code></pre>
+<ul>
+  <li>Окончание <code>_la</code> — «на слое a». Если указать два переключателя через запятую, второй даёт окончание <code>_lb</code>.</li>
+  <li>Нажал переключатель дважды — уровень 2: <code>_la2</code>.</li>
+  <li>Если на слое для кнопки ничего не назначено, она ничего не сделает. Это защита от случайных действий.</li>
+</ul>
+<div class="warn"><b>Переключатель слоя занимается полностью</b>
+Если сделать переключателем, например, <code>NumpadEnter</code>, он перестанет работать как Enter. Бери кнопку или сочетание, которые тебе не нужны.</div>
+
+<!-- ======================================================= -->
+<h2 id="value-types">Таблица всех действий</h2>
+<p>Что можно писать справа от <code>=</code>:</p>
+<table>
+<tr><th>Действие</th><th>Пример</th><th>Что произойдёт</th></tr>
+<tr><td>Сочетание клавиш</td><td><code>Ctrl+c</code></td><td>Нажмёт <span class="kbd">Ctrl</span>+<span class="kbd">C</span></td></tr>
+<tr><td>Цепочка (через запятую)</td><td><code>Ctrl+a, 50, Ctrl+c</code></td><td>По шагам, с паузой 50 мс</td></tr>
+<tr><td>Текст</td><td><code>"Привет"</code></td><td>Напечатает текст</td></tr>
+<tr><td>Несколько нажатий</td><td><code>z [5]</code></td><td>5 раз «z»</td></tr>
+<tr><td>Нажатия с паузой</td><td><code>z 100 [5]</code></td><td>5 раз с паузой 100 мс</td></tr>
+<tr><td>Удержание</td><td><code>(Ctrl)</code></td><td><span class="kbd">Ctrl</span> зажат, пока держишь кнопку</td></tr>
+<tr><td>Удержание на время</td><td><code>(Shift 1000)</code></td><td><span class="kbd">Shift</span> зажат ровно 1 секунду</td></tr>
+<tr><td>Зажать / отпустить</td><td><code>(Shift)down</code> … <code>(Shift)up</code></td><td>Внутри цепочки</td></tr>
+<tr><td>Программа</td><td><code>notepad.exe</code></td><td>Перейти в неё или запустить</td></tr>
+<tr><td>Программа туда-обратно</td><td><code>[notepad.exe]</code></td><td>Запустить, свернуть, развернуть</td></tr>
+<tr><td>Файл или скрипт</td><td><code>'Tools\script.ahk'</code></td><td>Запустить (первый раз спросит разрешения)</td></tr>
+<tr><td>Файл от администратора</td><td><code>'Tools\setup.exe' 1</code></td><td>Запуск с правами администратора</td></tr>
+<tr><td>Клик мышью</td><td><code>Mouse(500,300,LButton)</code></td><td>Клик в точке экрана</td></tr>
+<tr><td>Найти картинку и кликнуть</td><td><code>Mouse([0,0,100%,100%,center,ok.png],LButton)</code></td><td>Найдёт кнопку на экране по картинке</td></tr>
+<tr><td>Условный макрос</td><td><code>Macro(MyMacro)</code></td><td>Сделает то или иное в зависимости от того, что на экране</td></tr>
+<tr><td>По очереди</td><td><code>A || B || C</code></td><td>Каждое нажатие — следующее действие</td></tr>
+<tr><td>Служебная команда</td><td><code>HotkeyReload</code></td><td>См. <a href="#special-cmds">служебные команды</a></td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 id="macros">Цепочки действий (макросы)</h2>
+<p>Если в строке есть запятые, это цепочка: шаги выполняются слева направо.</p>
+<pre><code>Ctrl+Alt+A = Ctrl+a, 50, Ctrl+c, 100, "готово", Enter</code></pre>
+<table>
+<tr><th>Шаг</th><th>Пример</th><th>Пояснение</th></tr>
+<tr><td>Сочетание</td><td><code>Ctrl+c</code></td><td>Нажать и отпустить</td></tr>
+<tr><td>Пауза</td><td><code>100</code></td><td>Число от 10 и больше — пауза в мс</td></tr>
+<tr><td>Одна цифра</td><td><code>5</code></td><td>Число меньше 10 — нажатие этой цифры</td></tr>
+<tr><td>Текст</td><td><code>"привет"</code></td><td>Напечатать</td></tr>
+<tr><td>Серия</td><td><code>Down 30 [10]</code></td><td>10 нажатий с паузой 30 мс</td></tr>
+<tr><td>Удержание</td><td><code>(Ctrl 500)</code></td><td>Держать 500 мс</td></tr>
+<tr><td>Зажать / отпустить</td><td><code>(Shift)down</code>, <code>(Shift)up</code></td><td>Для сложных цепочек</td></tr>
+<tr><td>Мышь</td><td><code>Mouse(...)</code></td><td>См. <a href="#mouse-syntax">раздел про мышь</a></td></tr>
+</table>
+<div class="note"><b>Мелочи</b>
+<ul>
+<li>Запятые внутри скобок и кавычек не разделяют шаги: <code>Mouse(100, 200, LButton)</code> — это один шаг.</li>
+<li>Если программа «не успевает» за скриптом, добавь паузы 50–150 мс между шагами.</li>
+<li><b>Один текст в кавычках — одна строка.</b> Если в цепочке несколько текстов, каждый пиши на своей строке, а в конце предыдущей ставь <code>\</code>. Так работает: <code>"А", Enter, \</code> и на следующей строке <code>"Б"</code>. Так не сработает: <code>"А", Enter, "Б"</code> в одной строке.</li>
+<li>Любую длинную цепочку можно разбить на строки, поставив <code>\</code> в конце:
+<pre><code>Ctrl+Alt+Q = "Первая строка", Enter, \
+             "Вторая строка", Enter</code></pre></li>
+</ul></div>
+
+<!-- ======================================================= -->
+<h2 id="hold">Удержание</h2>
+<pre><code>XButton2 = (Ctrl)            ; держишь кнопку — держится Ctrl
+Ctrl+Alt+H = (Alt 1000)      ; зажать Alt на 1 секунду
+Ctrl+Alt+G = (Shift)down, Mouse(100,200,LButton), (Shift)up   ; клик с Shift</code></pre>
+<p><code>(X)</code> — «пока держу», удобно для модификаторов на кнопках мыши. <code>(X 500)</code> — «ровно столько мс», для программ, которые медленно реагируют. <code>(X)down … (X)up</code> — зажать внутри цепочки и потом отпустить.</p>
+
+<!-- ======================================================= -->
+<h2 id="loops">Повторы [N]</h2>
+<pre><code>Ctrl+Alt+J = Down 30 [10]              ; одна клавиша 10 раз
+Ctrl+Alt+Y = Ctrl+a, Ctrl+c, [3]       ; вся цепочка 3 раза
+Ctrl+Alt+W = (a 10), [0]               ; повторять, пока держишь кнопку</code></pre>
+<table>
+<tr><th>Запись</th><th>Смысл</th></tr>
+<tr><td><code>[N]</code> в конце</td><td>Повторить всю цепочку N раз</td></tr>
+<tr><td><code>[0]</code></td><td>Повторять, пока кнопка зажата; после отпускания доиграть до конца</td></tr>
+<tr><td><code>[-1]</code></td><td>Повторять, пока кнопка зажата; после отпускания остановиться сразу</td></tr>
+<tr><td><code>[2x3]</code></td><td>Последние 2 шага выполнить 3 раза</td></tr>
+<tr><td><code>[0x2]</code></td><td>Все шаги перед маркером выполнить 2 раза</td></tr>
+<tr><td><code>[2x0]</code></td><td>Последние 2 шага повторять, пока держишь</td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 id="cycles">По очереди: A || B</h2>
+<p>Одна кнопка — несколько действий по кругу.</p>
+<pre><code>Ctrl+Alt+V = Win+Up || Win+Down</code></pre>
+<p>Между действиями можно указать условие, когда начать сначала:</p>
+<table>
+<tr><th>Разделитель</th><th>Когда начать сначала</th></tr>
+<tr><td><code>||</code></td><td>Никогда, просто по кругу</td></tr>
+<tr><td><code>|0|</code></td><td>Если переключился в другое окно</td></tr>
+<tr><td><code>|3000|</code></td><td>Если с прошлого нажатия прошло больше 3 секунд</td></tr>
+<tr><td><code>|-3000|</code></td><td>Если сменилось окно <b>или</b> прошло 3 секунды</td></tr>
+</table>
+<p class="small">Условие относится к действию слева от него: в <code>A |5000| B || C</code> после A нужно успеть нажать за 5 секунд, иначе снова будет A.</p>
+
+<!-- ======================================================= -->
+<h2 id="launch">Запуск программ и файлов</h2>
+<h3>Программа</h3>
+<pre><code>Ctrl+Alt+N = notepad.exe       ; если открыта — переключиться, иначе запустить
+Ctrl+Alt+N = [notepad.exe]     ; то же + повторное нажатие сворачивает</code></pre>
+<p>Если программы нет в системных путях, укажи, где она лежит, в разделе <a href="#program-paths"><code>[ProgramPaths]</code></a>.</p>
+
+<h3>Файл или скрипт</h3>
+<p>Путь в одинарных кавычках запускает файл: скрипт, программу, bat-файл.</p>
+<pre><code>[Settings]
+FileRun = ahk, py, exe, bat          ; какие типы файлов разрешено запускать
+
+[default]
+Ctrl+Alt+O = 'Lib\FileRun\InputOverlay.ahk'     ; обычный запуск
+Ctrl+Alt+X = 'Tools\setup.exe' 1                ; от администратора
+Ctrl+Alt+Z = 'Tools\viewer.exe' 0               ; строго от пользователя</code></pre>
+<ul>
+  <li><code>1</code> в конце — запустить от администратора, <code>0</code> — от обычного пользователя. Без цифры — так же, как запущен сам MouseMacros.</li>
+  <li>При первом запуске файла скрипт спросит, доверяешь ли ты ему. Отметь «не спрашивать» — больше не спросит. Это защита: никто не сможет подсунуть в настройки чужой файл.</li>
+  <li>Доверие к файлам внутри папки MouseMacros не теряется, если переложить папку или флешка получит другую букву диска. На другом компьютере (или под другим пользователем Windows) скрипт спросит разрешения заново.</li>
+</ul>
+<div class="note"><b>Запуск «от пользователя», когда MouseMacros запущен от администратора</b>
+Если MouseMacros работает с правами администратора, а программа помечена <code>0</code>, скрипт запустит её от обычного пользователя. Например, Блокнот откроется с обычными правами, и в него можно перетаскивать файлы. Если так сделать не получилось, появится окно с выбором: остановить или запустить с правами администратора.</div>
+
+<!-- ======================================================= -->
+<h2 id="paths">Пути к файлам</h2>
+<p>Везде, где в настройках указывается путь (файлы, папки, программы, <code>EditorPath</code>), работают такие варианты:</p>
+<table>
+<tr><th>Запись</th><th>Что значит</th><th>Пример (MouseMacros лежит в <code>D:\Tools\MM</code>)</th></tr>
+<tr><td><code>Lib\x.ahk</code></td><td>От папки MouseMacros</td><td><code>D:\Tools\MM\Lib\x.ahk</code></td></tr>
+<tr><td><code>..\x.exe</code></td><td>На папку выше. Можно цепочкой: <code>..\..\</code></td><td><code>D:\Tools\x.exe</code></td></tr>
+<tr><td><code>\Games\x.exe</code></td><td>От корня диска, на котором лежит MouseMacros</td><td><code>D:\Games\x.exe</code></td></tr>
+<tr><td><code>C:\Program Files\x.exe</code></td><td>Полный путь</td><td>как написано</td></tr>
+<tr><td><code>%USERPROFILE%\Desktop</code></td><td>Переменные Windows</td><td><code>C:\Users\Имя\Desktop</code></td></tr>
+</table>
+<div class="tip"><b>Для флешки</b>
+Пиши пути относительно папки MouseMacros (<code>Lib\...</code>, <code>..\...</code>) или от корня диска (<code>\...</code>). Тогда настройки будут работать на любом компьютере, какую бы букву ни получила флешка.</div>
+<div class="warn"><b>Частая ошибка</b>
+<code>'\Lib\FileRun\x.ahk'</code> — это корень диска (<code>D:\Lib\...</code>), а не папка скрипта. Для папки скрипта пиши без косой черты в начале: <code>'Lib\FileRun\x.ahk'</code>.</div>
+
+<!-- ======================================================= -->
+<h2 id="mouse-syntax">Мышь: Mouse(...)</h2>
+<pre><code>Mouse(X, Y)                       ; передвинуть курсор
+Mouse(X, Y, Кнопка)               ; клик в точке
+Mouse(X, Y, Кнопка, настройки...) ; клик с настройками</code></pre>
+<p>Кнопки: <code>LButton</code>, <code>RButton</code>, <code>MButton</code>, <code>XButton1</code>, <code>XButton2</code>.</p>
+
+<h3>Координаты</h3>
+<ul>
+  <li>Обычные числа — пиксели от левого верхнего угла: <code>Mouse(500,300)</code>.</li>
+  <li>Отрицательные — от правого или нижнего края: <code>Mouse(-100,300)</code> — 100 px от правого края.</li>
+  <li>Проценты: <code>Mouse(50%,50%)</code> — центр.</li>
+</ul>
+<div class="tip"><b>Как узнать координаты</b>
+Наведи курсор на нужное место и нажми клавишу с командой <code>CopyMouseMacros</code> (в демо-настройках — <code>Ctrl+Alt+K</code>). Скрипт предложит варианты и скопирует готовую строку <code>Mouse(...)</code>: останется вставить её в настройки.</div>
+
+<h3>Настройки</h3>
+<table>
+<tr><th>Настройка</th><th>Что делает</th></tr>
+<tr><td><code>down</code> / <code>up</code></td><td>Только нажать / только отпустить (для перетаскивания)</td></tr>
+<tr><td><code>restore</code></td><td>После клика вернуть курсор на место</td></tr>
+<tr><td><code>mempos</code></td><td>Запомнить, где был курсор (вернуть позже через <code>restore</code>)</td></tr>
+<tr><td><code>screen</code> / <code>window</code> / <code>client</code></td><td>Считать координаты от экрана / от окна / от содержимого окна</td></tr>
+<tr><td><code>relative</code></td><td>X, Y — сдвиг от текущего положения курсора</td></tr>
+<tr><td><code>Anim=имя</code></td><td>Плавное движение по заранее записанной траектории</td></tr>
+</table>
+<pre><code>Mouse(50%,50%,LButton)                                   ; клик в центр
+Mouse(100,200,LButton,window,restore)                    ; клик в окне и курсор обратно
+Mouse(100,100,LButton,down), Mouse(500,500,LButton,up)   ; перетаскивание
+1000, Mouse(500,500,LButton,Anim=fade)                   ; плавно за 1 секунду</code></pre>
+
+<h3>Найти картинку на экране и кликнуть</h3>
+<p>Сохрани маленькую картинку кнопки (например, <code>ok.png</code>) в папку <code>Lib\MouseImages</code>. Скрипт найдёт её на экране и кликнет:</p>
+<pre><code>Mouse([X1,Y1,X2,Y2, Точка, файл.png], Кнопка)
+Mouse([0,0,100%,100%, center, ok.png], LButton)          ; искать по всему экрану
+Mouse([0,0,800,600, center, ok.png, 40], LButton)        ; 40 — допуск по цвету</code></pre>
+<p class="small">X1…Y2 — где искать. «Точка» — куда кликнуть: <code>center</code> или смещение <code>15,25</code> от левого верхнего угла картинки. Команда <code>CopyMouseMacros00</code> позволяет выделить область рамкой.</p>
+
+<!-- ======================================================= -->
+<h2 id="special-cmds">Служебные команды</h2>
+<table>
+<tr><th>Команда</th><th>Что делает</th></tr>
+<tr><td><code>HotkeyReload</code></td><td>Перезапустить скрипт (перечитать настройки)</td></tr>
+<tr><td><code>HotkeyOpenSettings</code></td><td>Открыть <code>settings.ini</code> в редакторе</td></tr>
+<tr><td><code>AddNewProfile</code></td><td>Создать раздел для программы, которая сейчас активна</td></tr>
+<tr><td><code>AddNewSubProfile</code></td><td>Создать раздел для текущего режима программы (см. <a href="#level2">режимы</a>)</td></tr>
+<tr><td><code>CopyMouseMacros</code></td><td>Меню копирования координат курсора</td></tr>
+<tr><td><code>CopyMouseMacros0</code></td><td>Скопировать сразу все варианты координат</td></tr>
+<tr><td><code>CopyMouseMacros00</code></td><td>Выделить область рамкой (для поиска картинки)</td></tr>
+<tr><td><code>CopyMouseMacros11</code> … <code>33</code></td><td>Готовый вариант. Первая цифра: 1 — экран, 2 — окно, 3 — содержимое окна. Вторая: 1 — пиксели, 2 — от правого/нижнего края, 3 — проценты</td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 id="input">Особые кнопки: раздел [Input]</h2>
+<div class="lvl-banner"><h3>Обычным пользователям этот раздел не нужен</h3>
+<p>Обычные клавиши и кнопки мыши скрипт подхватывает сам, если на них есть привязка. <code>[Input]</code> — это «лечение» для кнопок, которые ведут себя необычно.</p></div>
+
+<h3>«Импульсные» кнопки: скрипт их выравнивает</h3>
+<p>Некоторые мыши и клавиатуры с дополнительными программируемыми кнопками (игровые мыши с 12 боковыми кнопками, макро-клавиатуры, педали) через свой драйвер присылают нажатие «импульсом»: «нажато» и сразу «отпущено», даже если кнопку держат. Часто это клавиши <code>F13</code>–<code>F24</code>, которых нет на обычных клавиатурах, но бывают и другие.</p>
+<p>С такой кнопкой обычные привязки работают неустойчиво: удержание не работает, бывают двойные срабатывания. Если записать её в <code>[Input]</code>, скрипт её <b>выравнивает</b>: склеивает импульсы в нормальные нажатие и отпускание, отсеивает дребезг. После этого кнопка ведёт себя как обычная, и на неё можно повесить что угодно, в том числе удержание.</p>
+<pre><code>[Input]
+F13                 ; стандартная защита от дребезга (DebounceMs)
+F14 = 200           ; своя защита 200 мс
+
+[default]
+F13 = Ctrl+c
+F14 = (Shift)       ; теперь работает и удержание</code></pre>
+
+<h3>Кнопка мыши начала «двоить»</h3>
+<p>Изношенный микрик даёт два клика вместо одного. Запиши кнопку в <code>[Input]</code> с подходящей паузой:</p>
+<pre><code>[Input]
+LButton = 150       ; второй клик ближе 150 мс считается дребезгом</code></pre>
+<p class="small">Минус: настоящий двойной клик придётся делать чуть медленнее.</p>
+
+<div class="warn"><b>Важно</b>
+Кнопка из <code>[Input]</code> без своей привязки перестаёт работать: скрипт её забрал, а что делать — не сказано. Добавил кнопку в <code>[Input]</code> — сразу назначь ей действие.</div>
+
+<!-- ======================================================= -->
+<h2 id="level2">Режимы внутри программ</h2>
+<p>Можно пойти дальше, чем «разные программы». Одна и та же кнопка может делать разное <b>внутри одной программы</b>, в зависимости от режима: в Blender — в 3D-виде и в редакторе нод, в 3ds Max — при правке вершин и рёбер, в браузере — на YouTube и на другом сайте.</p>
+<pre><code>[ContextRules]
+blender.exe = udp:34567              ; Blender сообщает свой режим на этот порт
+
+[blender.exe : VIEW_3D]
+XButton1 = Ctrl+Tab
+
+[blender.exe : NODE_EDITOR]
+Ctrl+Alt+M = Shift+a, Space, "map range", Enter</code></pre>
+<p>Раздел вида <code>[программа.exe : режим]</code> называется подпрофилем. Чтобы скрипт знал режим, программа должна его сообщать. Для этого есть <b>мосты</b>: маленькие дополнения, которые ставятся в саму программу. Готовы мосты для Blender, 3ds Max и браузеров.</p>
+<p>Порядок важности: подпрофиль → раздел программы → <code>[default]</code>.</p>
+
+<!-- ======================================================= -->
+<h2 id="bridge-blender">Мост для Blender</h2>
+<div class="steps">
+  <div class="step"><span class="num">1</span><h3>Установи аддон</h3>
+    <p>Blender → Edit → Preferences → Add-ons → Install… → выбери файл <code>mousemacros_bridge.py</code>. Поставь галочку у «MouseMacros Context Bridge».</p></div>
+  <div class="step"><span class="num">2</span><h3>Проверь настройки аддона</h3>
+    <p>Раскрой аддон в списке. По умолчанию порт 34567, опрос раз в 0,1 с, формат «Area + Mode». Можно оставить как есть.</p>
+    <table>
+      <tr><th>Параметр</th><th>По умолчанию</th><th>Что делает</th></tr>
+      <tr><td>UDP Port</td><td>34567</td><td>Должен совпадать с <code>udp:ПОРТ</code> в <code>[ContextRules]</code></td></tr>
+      <tr><td>Poll Interval</td><td>0.1</td><td>Как часто проверять режим (сек)</td></tr>
+      <tr><td>Context Format</td><td>Area + Mode</td><td>Что отправлять: <code>VIEW_3D EDIT_MESH</code>, только область или только режим</td></tr>
+      <tr><td>Send NONE</td><td>вкл</td><td>Сбрасывать режим, когда курсор не над Blender</td></tr>
+      <tr><td>Debug Print</td><td>вкл</td><td>Писать в консоль Blender при смене режима</td></tr>
+    </table></div>
+  <div class="step"><span class="num">3</span><h3>Допиши в settings.ini</h3>
+<pre><code>[ContextRules]
+blender.exe = udp:34567
+
+[blender.exe]
+TextCtrl_v = 1
+KeyUpGuard = 100
+
+[blender.exe : VIEW_3D EDIT_MESH]
+XButton1 = 2                  ; режим рёбер
+XButton2 = 1                  ; режим вершин
+
+[blender.exe : NODE_EDITOR]
+Ctrl+Alt+M = Shift+a, Space, "map range", Enter
+Ctrl+Alt+C = Shift+a, Space, "color ramp", Enter</code></pre></div>
+  <div class="step"><span class="num">4</span><h3>Перезапусти MouseMacros и Blender</h3>
+    <p>Приходят режимы вида <code>VIEW_3D EDIT_MESH</code>, <code>VIEW_3D SCULPT</code>, <code>NODE_EDITOR</code>, <code>IMAGE_EDITOR</code>. Что именно приходит, видно в консоли Blender (Window → Toggle System Console).</p></div>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="bridge-3dsmax">Мост для 3ds Max</h2>
+<div class="steps">
+  <div class="step"><span class="num">1</span><h3>Запусти скрипт моста</h3>
+    <p>3ds Max → Scripting → Run Script… → выбери <code>MouseMacrosBridge3dsMax.py</code>. Или: Scripting → New Script, вставь текст файла и нажми <span class="kbd">Ctrl</span>+<span class="kbd">E</span>.</p></div>
+  <div class="step"><span class="num">2</span><h3>Нажми Install Autostart</h3>
+    <p>В открывшемся окне «MouseMacros 3ds Max Bridge» нажми <b>Install Autostart</b> и перезапусти 3ds Max. Дальше мост будет запускаться сам. На вкладке Context видно, что отправляется, и можно выбрать, что отправлять: вид, панель, уровень подобъекта, модификатор.</p></div>
+  <div class="step"><span class="num">3</span><h3>Допиши в settings.ini</h3>
+<pre><code>[ContextRules]
+3dsmax.exe = udp:34570
+
+[3dsmax.exe]
+KeyUpGuard = 100
+
+[3dsmax.exe : VERTEX EDIT_POLY]
+Ctrl+WheelUp = Ctrl+PgUp
+Ctrl+WheelDown = Ctrl+PgDn
+
+[3dsmax.exe : EDGE EDIT_POLY]
+Alt+WheelUp = Alt+PgUp
+Alt+WheelDown = Alt+PgDn</code></pre></div>
+</div>
+<p>Мост присылает строку вида <code>VIEWPORT_PERSPECTIVE PANEL_MODIFY SUBOBJECT_VERTEX MOD_EDIT_POLY VERTEX MODIFY EDIT_POLY</code>. Подпрофиль срабатывает, если все его слова встречаются в этой строке.</p>
+<div class="note"><b>Порядок подпрофилей</b>
+Скрипт перебирает подпрофили программы сверху вниз и берёт первый подходящий. Поэтому сначала пиши более точные (<code>VERTEX EDIT_POLY</code>), потом общие (<code>EDIT_POLY</code>).</div>
+<p class="small">Кнопка для тулбара: Customize → Customize User Interface → Toolbars → категория MouseMacros → MouseMacrosBridge3dsMax.</p>
+
+<!-- ======================================================= -->
+<h2 id="bridge-browser">Мост для браузера</h2>
+<p>Браузер сам не умеет сообщать адрес сайта другим программам, поэтому цепочка здесь из трёх частей:</p>
+<pre><code>Расширение Tampermonkey (скрипт в браузере)
+   ↓
+browser_bridge_relay.py (маленький помощник на Python)
+   ↓
+MouseMacros</code></pre>
+<div class="steps">
+  <div class="step"><span class="num">1</span><h3>Установи Python</h3>
+    <p>С сайта <b>python.org</b> скачай Python 3.10 или новее. В начале установки обязательно поставь галочку <b>«Add Python to PATH»</b>.</p></div>
+  <div class="step"><span class="num">2</span><h3>Проверь bat-файл помощника</h3>
+    <p>Открой <code>browser_bridge_relay.bat</code> в Блокноте. Внутри должно быть:</p>
+<pre><code>@echo off
+cd /d "%~dp0"
+start "" pythonw browser_bridge_relay.py</code></pre>
+    <p>Файлы <code>.bat</code> и <code>.py</code> должны лежать в одной папке. Запусти <code>.bat</code> двойным щелчком: окно мелькнёт и закроется, а помощник будет работать в фоне. Его можно добавить в автозагрузку так же, как MouseMacros, или запускать привязкой:</p>
+<pre><code>[Settings]
+FileRun = ahk, bat
+[default]
+Ctrl+Alt+B = 'Bridges\browser_bridge_relay.bat'</code></pre></div>
+  <div class="step"><span class="num">3</span><h3>Установи Tampermonkey и скрипт</h3>
+    <p>Поставь расширение Tampermonkey для своего браузера (магазин расширений браузера или tampermonkey.net). Затем значок Tampermonkey → «Создать новый скрипт» → вставь содержимое <code>mousemacros_browser_bridge.user.js</code> → <span class="kbd">Ctrl</span>+<span class="kbd">S</span>. Если браузер спросит разрешение на доступ к 127.0.0.1, разреши.</p></div>
+  <div class="step"><span class="num">4</span><h3>Сверь порты</h3>
+    <p>В <code>.user.js</code> есть таблица браузеров и портов:</p>
+<pre><code>const PORT_BY_BROWSER = [
+    { test: /OPR\//,     port: 34569 }, // Opera
+    { test: /Firefox\//, port: 34568 }, // Firefox
+];</code></pre>
+    <p>Порт должен совпадать с <code>[ContextRules]</code>. Для другого браузера (Chrome, Edge, Vivaldi…) добавь строку по образцу.</p></div>
+  <div class="step"><span class="num">5</span><h3>Допиши в settings.ini</h3>
+<pre><code>[ContextRules]
+firefox.exe = udp:34568
+
+[firefox.exe : youtube.com]
+XButton1 = j                  ; −10 секунд
+XButton2 = l                  ; +10 секунд
+MButton = k                   ; пауза
+
+[firefox.exe : web.telegram.org]
+RButton+GestureB_T = Alt+Up
+RButton+GestureT_B = Alt+Down</code></pre></div>
+</div>
+<div class="note"><b>Если помощник не запускается</b>
+Открой командную строку в его папке и выполни <code>python browser_bridge_relay.py</code>: ошибка будет видна. Частые причины: Python не установлен или не добавлен в PATH, порт 34700 занят старой копией помощника.</div>
+
+<!-- ======================================================= -->
+<h2 id="bridge-url">Браузер без моста: url</h2>
+<p>Есть и вариант попроще, без Python и Tampermonkey: скрипт сам читает адрес из окна браузера.</p>
+<pre><code>[ContextRules]
+firefox.exe = url
+
+[firefox.exe : youtube.com]
+MButton = k</code></pre>
+<p>Нужны два файла библиотеки UIA (с github.com/Descolada/UIA-v2): <code>UIA.ahk</code> и <code>UIA_Browser.ahk</code>. Положи их в папку <code>Lib\</code> и перезапусти скрипт.</p>
+<p class="small">Плюсы: ничего не нужно запускать отдельно. Минусы: работает не во всех браузерах одинаково, адрес обновляется чуть медленнее. Попробуй сначала <code>url</code>; если не заработает — ставь мост.</p>
+
+<!-- ======================================================= -->
+<h2 id="ai-recipe">Мост для любой программы</h2>
+<p>Мост — небольшой скрипт внутри программы, который раз в долю секунды отправляет MouseMacros строку с текущим режимом на адрес <code>127.0.0.1:порт</code>. Устроены все мосты одинаково, поэтому мост для Blender (<code>mousemacros_bridge.py</code>, подробно прокомментирован) — готовый образец.</p>
+<p>Самый простой путь — попросить нейросеть (ChatGPT, Claude, DeepSeek, Gemini…). Скопируй ей текст <code>mousemacros_bridge.py</code> и напиши:</p>
+<pre><code>Это мост между Blender и программой MouseMacros.
+Сделай такой же для программы Krita: она должна отправлять
+текущий инструмент / режим на UDP 127.0.0.1:34571
+строкой вида "AREA MODE".</code></pre>
+<p>Установи получившийся плагин в программу, а в <code>[ContextRules]</code> допиши <code>krita.exe = udp:34571</code>.</p>
+
+<!-- ======================================================= -->
+<h2 id="gestures">Жесты подробно</h2>
+<h3>Как записывать</h3>
+<pre><code>Кнопка+GestureИмя = действие            ; RButton+GestureLineR = Ctrl+Tab
+Модификатор+Кнопка+GestureИмя = ...     ; Ctrl+RButton+GestureT_B = Ctrl+1
+Модификатор+GestureИмя = ...            ; Alt+Shift+GestureZ = "готово" (без кнопки мыши)
+Кнопка+GestureИмя_la = ...              ; на слое</code></pre>
+<h3>Какие жесты есть</h3>
+<p>Каждый жест — файл <code>.gst</code> в папке <code>Lib\Gestures</code>. Имя файла — имя жеста. В комплекте:</p>
+<table>
+<tr><th>Имя</th><th>Фигура</th></tr>
+<tr><td><code>LineR</code> / <code>LineL</code></td><td>Линия вправо / влево</td></tr>
+<tr><td><code>B_T</code> / <code>T_B</code></td><td>Линия снизу вверх / сверху вниз</td></tr>
+<tr><td><code>Open</code> / <code>Close</code></td><td>Незамкнутый / замкнутый круг</td></tr>
+<tr><td><code>Z</code></td><td>Буква Z</td></tr>
+</table>
+<p class="small">Точный список смотри в папке <code>Lib\Gestures</code>. Свои жесты можно добавить, положив туда новые файлы <code>.gst</code>.</p>
+<h3>Если жесты распознаются плохо</h3>
+<ul>
+  <li>Не распознаются → увеличь <code>GestureDeviationTolerance</code> (0.15 → 0.20).</li>
+  <li>Путаются между собой → уменьши его (0.15 → 0.10).</li>
+  <li>Жест начинается при обычном клике → увеличь <code>GestureDistanceThreshold</code>.</li>
+  <li>Попробуй другой способ сравнения: <code>GestureMatchingAlgorithm = strict</code>.</li>
+</ul>
+
+<!-- ======================================================= -->
+<h2 id="mmf">Условные макросы .mmf</h2>
+<p>Это макрос, который смотрит на экран и решает, что делать: «если на экране есть кнопка ОК — нажми Enter, иначе — Escape». Хранится в отдельном файле <code>.mmf</code> в папке <code>Lib\Macros</code>.</p>
+<pre><code>Ctrl+Alt+G = Macro(MyMacro)            ; выполнит Lib\Macros\MyMacro.mmf
+Ctrl+Alt+H = Macro(Browser\OpenMail)   ; из подпапки</code></pre>
+<h3>Как устроен файл</h3>
+<pre><code>; MyMacro.mmf
+if image([0,0,100%,100%, center, ok_button.png], screen)
+    Enter
+elif text(ru "Ошибка", [100,100,800,600], screen)
+    Escape, 100, "Ошибка зафиксирована"
+else
+    Escape
+endif</code></pre>
+<p>Внутри <code>if</code>/<code>elif</code>/<code>else</code> пишутся обычные цепочки, как в <code>settings.ini</code>. Файл сохраняй в кодировке UTF-8. После правки перезапусти скрипт.</p>
+<h3>Условия</h3>
+<table>
+<tr><th>Условие</th><th>Правда, если…</th></tr>
+<tr><td><code>image([область, точка, файл.png], screen)</code></td><td>на экране есть такая картинка</td></tr>
+<tr><td><code>text(ru "слово", [область], screen)</code></td><td>в области написано это слово (распознавание текста)</td></tr>
+<tr><td><code>num([область], screen)</code></td><td>в области есть число (оно попадает в <code>{num}</code>)</td></tr>
+<tr><td><code>num(&gt;5, [область], screen)</code></td><td>число больше 5 (также <code>&lt; &gt;= &lt;= = !=</code>)</td></tr>
+<tr><td><code>none([область], screen)</code></td><td>в области нет ни текста, ни чисел</td></tr>
+<tr><td><code>not …</code></td><td>условие не выполнено</td></tr>
+</table>
+<h3>Переменные</h3>
+<pre><code>if num([100,100,300,150], screen)
+    value = num * 2
+    "Удвоено: {value}"     ; подставить значение в текст
+    Enter [value]          ; нажать Enter столько раз
+endif</code></pre>
+<p class="small">Свои переменные называются с <code>value</code>: <code>value</code>, <code>value2</code>, <code>valueSum</code>. Есть встроенные <code>{num}</code> и <code>{text}</code>. Распознавание занимает 0,1–0,5 секунды. Цифры путаются с похожими буквами (0/O, 1/l), если текст мелкий.</p>
+<h3>Короткая форма прямо в строке</h3>
+<pre><code>Ctrl+Alt+U = MacroInline(if num(&gt;5,[0,0,800,600],screen) { value = num * 7, Enter {value} } else { Escape })</code></pre>
+
+<!-- ======================================================= -->
+<h2 id="file-structure">Устройство settings.ini</h2>
+<p>Файл состоит из разделов. Название раздела — в квадратных скобках, под ним строки <code>ключ = значение</code>.</p>
+<table>
+<tr><th>Раздел</th><th>Для чего</th></tr>
+<tr><td><code>[Settings]</code></td><td>Общие настройки: тайминги, слои, жесты, папки</td></tr>
+<tr><td><code>[Input]</code></td><td>Особые кнопки, которые нужно «выровнять» (обычно пусто)</td></tr>
+<tr><td><code>[ProgramPaths]</code></td><td>Где лежат программы и от чьего имени их запускать</td></tr>
+<tr><td><code>[ContextRules]</code></td><td>Откуда брать режим программы (для подпрофилей)</td></tr>
+<tr><td><code>[default]</code></td><td>Привязки для всех программ</td></tr>
+<tr><td><code>[program.exe]</code></td><td>Привязки для одной программы</td></tr>
+<tr><td><code>[program.exe : режим]</code></td><td>Привязки для режима внутри программы</td></tr>
+</table>
+<p>Порядок разделов в файле не важен. Файл сохраняй в кодировке UTF-8: в Блокноте при «Сохранить как» выбери «UTF-8».</p>
+
+<!-- ======================================================= -->
+<h2 id="search">Какая строка сработает</h2>
+<p>При нажатии скрипт ищет привязку от частного к общему и берёт первую найденную:</p>
+<ol>
+  <li>подпрофиль активной программы <code>[program.exe : режим]</code>;</li>
+  <li>раздел программы <code>[program.exe]</code>;</li>
+  <li><code>[default]</code> (если для программы не отключён через <code>NoDefaultProfiles</code>).</li>
+</ol>
+<p>Если включён слой, ищется строка с окончанием слоя (<code>_la</code>) в том же порядке. Если её нигде нет, ничего не происходит, и обычная строка без слоя не сработает. Это защита.</p>
+
+<!-- ======================================================= -->
+<h2 id="settings-general">[Settings] — основное</h2>
+<table>
+<tr><th>Ключ</th><th>Обычно</th><th>Что делает</th></tr>
+<tr><td><code>ShowDebugTooltip</code></td><td>0</td><td>1 — подсказка у курсора при каждом срабатывании. Удобно при настройке</td></tr>
+<tr><td><code>DebounceMs</code></td><td>100</td><td>Защита от двойных нажатий, мс. Для игр 30–50, для «двоящей» мыши 150–300</td></tr>
+<tr><td><code>LogErrors</code></td><td>1</td><td>Писать ошибки в <code>mousemacros.log</code></td></tr>
+<tr><td><code>WarnDuplicates</code></td><td>1</td><td>Предупреждать, если кнопка назначена дважды</td></tr>
+<tr><td><code>EditorPath</code></td><td>пусто</td><td>Чем открывать настройки. Пусто — Блокнот. В конце можно <code>, 0</code> (от пользователя) или <code>, 1</code> (от администратора)</td></tr>
+<tr><td><code>FileRun</code></td><td>пусто</td><td>Какие типы файлов можно запускать: <code>ahk, py, exe, bat</code></td></tr>
+<tr><td><code>SendMenuMask</code></td><td>vk07</td><td>Служебная «пустышка», чтобы отпускание Alt или Win не открывало меню. Менять, только если в какой-то программе ломаются сочетания. Тогда попробуй <code>vk0E</code> или <code>vk3A</code>. <code>vkE8</code> не рекомендуется: в некоторых программах ломает Ctrl+C / Ctrl+V</td></tr>
+<tr><td><code>CopyMenuTimeoutMs</code></td><td>3000</td><td>Сколько ждать выбора в меню <code>CopyMouseMacros</code></td></tr>
+<tr><td><code>CopyMenuDoubleTapMs</code></td><td>700</td><td>Окно для двойного нажатия 0 в этом меню</td></tr>
+<tr><td><code>OverlayBridge</code></td><td>1</td><td>Отправлять события в отладочный оверлей</td></tr>
+<tr><td><code>OverlayBridgePort</code></td><td>34599</td><td>Порт оверлея</td></tr>
+<tr><td><code>UdpApiEnabled</code></td><td>0</td><td>Управление скриптом для ИИ-агентов. Не включай без необходимости</td></tr>
+</table>
+
+<h2 id="settings-layers">[Settings] — слои</h2>
+<table>
+<tr><th>Ключ</th><th>Обычно</th><th>Что делает</th></tr>
+<tr><td><code>LayerTriggers</code></td><td>пусто</td><td>Переключатели слоёв через запятую: первый — <code>_la</code>, второй — <code>_lb</code></td></tr>
+<tr><td><code>LayerTimeoutMs</code></td><td>1500</td><td>Через сколько мс слой гаснет</td></tr>
+<tr><td><code>LayerMaxLevel</code></td><td>2</td><td>Сколько уровней даёт повторное нажатие (<code>_la</code>, <code>_la2</code>…)</td></tr>
+</table>
+
+<h2 id="settings-timings">[Settings] — тайминги</h2>
+<table>
+<tr><th>Ключ</th><th>Обычно</th><th>Что делает</th></tr>
+<tr><td><code>ClickHoldMs</code></td><td>20</td><td>Сколько мс «держать» нажатую скриптом клавишу. Если программа не замечает нажатий — 50–100</td></tr>
+<tr><td><code>WinChordHoldMs</code></td><td>20</td><td>То же для сочетаний с Win (не дольше <code>ClickHoldMs</code>). Короткое удержание не даёт Windows поймать лишнюю клавишу вместе с Win</td></tr>
+<tr><td><code>KeyUpGuard</code></td><td>0</td><td>Повторно «отпустить» клавиши через N мс, если они залипают. Для Blender и 3ds Max — 50–100. Можно задать в разделе программы</td></tr>
+<tr><td><code>KeyBounceMs</code></td><td>150</td><td>Защита от повторного срабатывания той же клавиши</td></tr>
+<tr><td><code>WheelReleaseMs</code></td><td>30</td><td>У колёсика нет «отпускания»: через сколько мс считать прокрутку законченной</td></tr>
+<tr><td><code>SpecialActionLockMs</code></td><td>300</td><td>Защита от повторного вызова служебных команд</td></tr>
+</table>
+
+<h2 id="settings-gestures">[Settings] — жесты</h2>
+<table>
+<tr><th>Ключ</th><th>Обычно</th><th>Что делает</th></tr>
+<tr><td><code>GestureEnabled</code></td><td>1</td><td>Включить жесты</td></tr>
+<tr><td><code>GestureFolder</code></td><td>Lib\Gestures</td><td>Папка с файлами <code>.gst</code></td></tr>
+<tr><td><code>GestureDistanceThreshold</code></td><td>10–50</td><td>Сколько px провести, чтобы это стало жестом, а не кликом</td></tr>
+<tr><td><code>GestureDeviationTolerance</code></td><td>0.15</td><td>Допуск: больше — легче, меньше — точнее</td></tr>
+<tr><td><code>GestureMatchingAlgorithm</code></td><td>combined</td><td><code>strict</code> / <code>shape-independent</code> / <code>combined</code></td></tr>
+<tr><td><code>GestureDoubleClickGuardMs</code></td><td>0</td><td>Чтобы второй быстрый клик проходил как обычный (двойной клик). 300–500 мс</td></tr>
+<tr><td><code>GestureModifierReleaseDelayMs</code></td><td>200</td><td>Пауза перед действием жеста с модификаторами. Если теряется первый символ — увеличь</td></tr>
+<tr><td><code>GestureSafetyHoldGraceMs</code></td><td>1000</td><td>Защита перетаскивания при смене окна. 0 — ждать, пока кнопку отпустят</td></tr>
+<tr><td><code>GestureTrace</code></td><td>1</td><td>След за курсором</td></tr>
+<tr><td><code>GestureTraceColor</code></td><td>#00AAA0</td><td>Цвет следа</td></tr>
+<tr><td><code>GestureTraceOpacity</code></td><td>204</td><td>Непрозрачность 0–255</td></tr>
+<tr><td><code>GestureTraceWidth</code></td><td>10</td><td>Толщина, px</td></tr>
+<tr><td><code>GestureTraceFadeLifetime</code></td><td>0</td><td>Плавное исчезновение следа, мс</td></tr>
+<tr><td><code>GestureTraceWidthFadeTime</code></td><td>0</td><td>Сужение следа к хвосту («комета»), мс</td></tr>
+</table>
+<p class="small">Есть и тонкие параметры движка (<code>GesturePollMs</code>, <code>GestureModPollMs</code>, <code>GestureResolveCacheMs</code>, <code>GestureEndCooldownMs</code>, <code>GestureDifferenceThreshold</code>, <code>GesturePatternDistanceThreshold</code>, <code>GestureSafetyPollMs</code>, <code>GestureSafetyLog</code>, <code>GestureModifierReleaseRepeat</code>, <code>GestureTraceGrowth</code>, <code>GestureTraceStepMs</code>, <code>GestureTraceMinDistance</code>). Их лучше не трогать.</p>
+
+<h2 id="settings-mouse">[Settings] — мышь и анимации</h2>
+<table>
+<tr><th>Ключ</th><th>Обычно</th><th>Что делает</th></tr>
+<tr><td><code>MouseClickCoordMode</code></td><td>screen</td><td>От чего считать координаты по умолчанию: <code>screen</code> / <code>window</code> / <code>client</code></td></tr>
+<tr><td><code>MouseImageFolder</code></td><td>Lib\MouseImages</td><td>Папка с картинками для поиска</td></tr>
+<tr><td><code>MouseImageVariation</code></td><td>0</td><td>Допуск по цвету 0–255. 40 подходит почти всегда</td></tr>
+<tr><td><code>AnimFolder</code></td><td>Lib\Animations</td><td>Папка с траекториями движения <code>.anim</code> (их создаёт редактор анимаций)</td></tr>
+<tr><td><code>AnimDefaultMs</code></td><td>500</td><td>Длительность движения. Можно диапазон <code>500-1000</code> — каждый раз случайно</td></tr>
+<tr><td><code>AnimFps</code></td><td>60</td><td>Плавность движения</td></tr>
+<tr><td><code>RegionFillColor</code> и др.</td><td></td><td>Вид рамки выделения для <code>CopyMouseMacros00</code>: <code>RegionFillColor</code>, <code>RegionFillOpacity</code>, <code>RegionBorderColor</code>, <code>RegionBorderWidth</code>, <code>RegionFps</code></td></tr>
+</table>
+
+<h2 id="settings-ocr">[Settings] — распознавание текста</h2>
+<table>
+<tr><th>Ключ</th><th>Обычно</th><th>Что делает</th></tr>
+<tr><td><code>ConditionalMacroFolder</code></td><td>Lib\Macros</td><td>Папка с файлами <code>.mmf</code></td></tr>
+<tr><td><code>OcrEngine</code></td><td>windows</td><td><code>windows</code> — встроенное распознавание Windows; <code>external</code> — внешняя программа (например, Tesseract)</td></tr>
+<tr><td><code>OcrLanguage</code></td><td>ru</td><td>Язык. Языковой пакет должен быть установлен в Windows</td></tr>
+<tr><td><code>OcrExternalPath</code></td><td>пусто</td><td>Путь к внешней программе</td></tr>
+<tr><td><code>OcrExternalArgs</code></td><td><code>"{image}" stdout -l {lang}</code></td><td>Её параметры</td></tr>
+<tr><td><code>OcrTempFolder</code></td><td>Lib\OcrTemp</td><td>Папка для временных файлов</td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 id="program-paths">[ProgramPaths]</h2>
+<p>Нужен, если программы нет в системных путях или её надо запускать с особыми правами.</p>
+<pre><code>[ProgramPaths]
+firefox.exe = C:\Program Files\Mozilla Firefox\firefox.exe, 0
+procexp64.exe = Tools\procexp64.exe, 1</code></pre>
+<p>Формат: <code>имя.exe = путь, режим</code>. Режим: <code>0</code> — обычный пользователь, <code>1</code> — администратор (Windows спросит разрешения). Путь можно писать <a href="#paths">относительно папки MouseMacros</a>.</p>
+
+<!-- ======================================================= -->
+<h2 id="context-rules">[ContextRules]</h2>
+<pre><code>[ContextRules]
+blender.exe = udp:34567     ; режим присылает мост на этот порт
+3dsmax.exe = udp:34570
+firefox.exe = url           ; адрес сайта читается из окна браузера</code></pre>
+<p>Без строки в <code>[ContextRules]</code> подпрофили этой программы не работают.</p>
+
+<!-- ======================================================= -->
+<h2 id="profile-options">Опции раздела программы</h2>
+<p>Кроме привязок, в разделе программы можно писать настройки:</p>
+<table>
+<tr><th>Ключ</th><th>Значения</th><th>Что делает</th></tr>
+<tr><td><code>NoDefaultProfiles</code></td><td>0 / 1 / -1 / <code>la, lb</code></td><td>Отключить привязки из <code>[default]</code> для этой программы: 0 — не отключать; 1 — отключить для кнопок без слоя; -1 — отключить полностью; список слоёв — только для них. Полезно для игр</td></tr>
+<tr><td><code>NoGestureDefaultProfiles</code></td><td>то же</td><td>То же для жестов</td></tr>
+<tr><td><code>TextCtrl_v</code></td><td>0 / 1</td><td>Вставлять текст через буфер обмена: быстрее и надёжнее в редакторах кода, Blender, Photoshop</td></tr>
+<tr><td><code>KeyUpGuard</code></td><td>мс</td><td>Защита от залипания для этой программы</td></tr>
+</table>
+<pre><code>[game.exe]
+NoDefaultProfiles = -1          ; в игре общие привязки не мешают
+NoGestureDefaultProfiles = -1</code></pre>
+
+<!-- ======================================================= -->
+<h2 id="troubleshooting">Если что-то не работает</h2>
+
+<h3>Привязка не срабатывает</h3>
+<ul>
+  <li>Сохранил файл и нажал <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">R</span>?</li>
+  <li>Строка в нужном разделе? <code>[default]</code> — для всех, <code>[program.exe]</code> — только для этой программы.</li>
+  <li>Включи <code>ShowDebugTooltip = 1</code>: подсказка покажет, что скрипт увидел и что сделал.</li>
+  <li>Запусти отладочный оверлей (<code>Lib\FileRun\InputOverlay.ahk</code>): он показывает каждое нажатие и что с ним стало.</li>
+  <li>Загляни в лог: правый клик по значку в трее → «Открыть лог ошибок».</li>
+  <li>Программа запущена от администратора? Тогда и MouseMacros нужно запустить от администратора.</li>
+</ul>
+
+<h3>Клавиша «залипла»</h3>
+<ul>
+  <li>Нажми и отпусти эту клавишу (или <span class="kbd">Ctrl</span>, <span class="kbd">Alt</span>, <span class="kbd">Shift</span>) вручную.</li>
+  <li>Для программы, где это повторяется, добавь в её раздел <code>KeyUpGuard = 100</code>.</li>
+  <li>В крайнем случае перезапусти скрипт.</li>
+</ul>
+
+<h3>Программа «не замечает» нажатий скрипта</h3>
+<ul>
+  <li>Увеличь <code>ClickHoldMs</code> (20 → 50 → 100).</li>
+  <li>Добавь паузы между шагами цепочки.</li>
+  <li>Для текста включи <code>TextCtrl_v = 1</code> в разделе программы.</li>
+</ul>
+
+<h3>Срабатывает дважды</h3>
+<ul>
+  <li>Увеличь <code>DebounceMs</code> (100 → 150 → 200).</li>
+  <li>Если двоит кнопка мыши — см. <a href="#input">[Input]</a>.</li>
+</ul>
+
+<h3>После сочетания с Win появляется странное системное окно</h3>
+<p>Некоторые драйверы и Windows сами реагируют на редкие сочетания с Win. Если скрипт отправил <code>Win+…</code>, а в этот момент пришла ещё какая-то клавиша, получается «чужое» сочетание. Уменьши <code>WinChordHoldMs</code> (например, до 10). Если не поможет — назначь действие на другое сочетание.</p>
+
+<h3>Жест не распознаётся</h3>
+<ul>
+  <li>Проверь, что в <code>GestureFolder</code> есть файл жеста (<code>.gst</code>).</li>
+  <li>Включи <code>GestureTrace = 1</code>: виден ли след при движении?</li>
+  <li>Подстрой <code>GestureDeviationTolerance</code> (см. <a href="#gestures">жесты подробно</a>).</li>
+</ul>
+
+<h3>Подпрофили не переключаются</h3>
+<ul>
+  <li>Есть строка для программы в <code>[ContextRules]</code>?</li>
+  <li>Порт в мосте совпадает с портом в <code>[ContextRules]</code>?</li>
+  <li>С <code>ShowDebugTooltip = 1</code> видно, какой режим пришёл и какой подпрофиль выбран.</li>
+  <li>Подпрофили одной программы проверяются сверху вниз: точные пиши выше общих.</li>
+</ul>
+
+<h3>Файл не запускается</h3>
+<ul>
+  <li>Тип файла есть в <code>FileRun</code>?</li>
+  <li>Путь правильный? <code>'\Lib\...'</code> — от корня диска, <code>'Lib\...'</code> — от папки скрипта (см. <a href="#paths">пути</a>).</li>
+  <li>Может быть, ты нажал «Нет» в окне доверия. Запусти ещё раз и разреши.</li>
+</ul>
+
+<h3>Распознавание текста выдаёт мусор</h3>
+<ul>
+  <li>Проверь <code>OcrLanguage</code> и что языковой пакет установлен в Windows.</li>
+  <li>Обведи область точнее, без лишних краёв.</li>
+</ul>
+
+<!-- ======================================================= -->
+<h2 id="glossary">Словарик</h2>
+<table>
+<tr><th>Слово</th><th>Значение</th></tr>
+<tr><td>Привязка</td><td>Строка «что нажал = что сделать»</td></tr>
+<tr><td>Модификатор</td><td><span class="kbd">Ctrl</span>, <span class="kbd">Alt</span>, <span class="kbd">Shift</span>, <span class="kbd">Win</span> — клавиши, которые меняют смысл других</td></tr>
+<tr><td>Макрос, цепочка</td><td>Несколько действий подряд через запятую</td></tr>
+<tr><td>Раздел, профиль</td><td>Блок строк под заголовком в квадратных скобках</td></tr>
+<tr><td>Подпрофиль</td><td>Раздел для режима внутри программы: <code>[blender.exe : NODE_EDITOR]</code></td></tr>
+<tr><td>Мост</td><td>Дополнение внутри программы, которое сообщает MouseMacros её текущий режим</td></tr>
+<tr><td>Слой</td><td>Временный режим, в котором кнопки делают другое (<code>_la</code>)</td></tr>
+<tr><td>Жест</td><td>Фигура, нарисованная мышью с зажатой кнопкой</td></tr>
+<tr><td>.exe</td><td>Файл программы. Его имя используется в заголовке раздела</td></tr>
+<tr><td>мс</td><td>Миллисекунда: 1000 мс = 1 секунда</td></tr>
+<tr><td>Трей</td><td>Значки возле часов в углу экрана</td></tr>
+<tr><td>Администратор, UAC</td><td>Повышенные права Windows. Окно «Разрешить этому приложению вносить изменения?» — это UAC</td></tr>
+<tr><td>Дребезг</td><td>Лишнее срабатывание кнопки при одном нажатии</td></tr>
+<tr><td>Импульсная кнопка</td><td>Кнопка, которая присылает «нажато-отпущено» мгновенно, даже если её держат</td></tr>
+</table>
+
+<!-- ======================================================= -->
+<h2 id="cheatsheet">Шпаргалка</h2>
+<pre><code>; ---- Что можно написать справа от "=" ----
+Ctrl+Alt+1 = Ctrl+c                               ; сочетание
+Ctrl+Alt+1 = Ctrl+a, 50, Ctrl+c                   ; цепочка
+Ctrl+Alt+1 = "Привет"                             ; текст
+Ctrl+Alt+1 = z [5]                                ; 5 нажатий
+Ctrl+Alt+1 = z 100 [5]                            ; 5 нажатий с паузой 100 мс
+Ctrl+Alt+1 = (Shift)                              ; удержание
+Ctrl+Alt+1 = (Shift 500)                          ; удержание 500 мс
+Ctrl+Alt+1 = notepad.exe                          ; перейти / запустить
+Ctrl+Alt+1 = [notepad.exe]                        ; + свернуть повторно
+Ctrl+Alt+1 = 'Tools\script.ahk'                   ; запустить файл
+Ctrl+Alt+1 = 'Tools\setup.exe' 1                  ; от администратора
+Ctrl+Alt+1 = Mouse(500,300,LButton)               ; клик
+Ctrl+Alt+1 = Mouse([0,0,100%,100%,center,ok.png],LButton)   ; клик по картинке
+Ctrl+Alt+1 = Macro(MyMacro)                       ; условный макрос
+Ctrl+Alt+1 = A || B || C                          ; по очереди
+Ctrl+Alt+1 = A |3000| B                           ; по очереди, сброс через 3 с
+Ctrl+Alt+1 = HotkeyReload                         ; перезапуск скрипта
+
+; ---- Что можно написать слева от "=" ----
+XButton1 = ...                                    ; кнопка мыши
+Ctrl+WheelUp = ...                                ; колёсико с модификатором
+RButton+GestureLineR = ...                        ; жест
+Ctrl+Alt+1_la = ...                               ; на слое a
+Ctrl+Alt+1_la2 = ...                              ; на слое a, уровень 2
+
+; ---- Разделы ----
+[Settings]                    ; общие настройки
+[Input]                       ; особые кнопки (обычно пусто)
+[ProgramPaths]                ; где лежат программы
+[ContextRules]                ; откуда брать режим программы
+[default]                     ; для всех программ
+[chrome.exe]                  ; только для Chrome
+[blender.exe : NODE_EDITOR]   ; только для режима Blender</code></pre>
+
+<!-- ======================================================= -->
+<h2 id="gui">Графический редактор</h2>
+<p>В разработке отдельная программа <b>MouseMacrosEditor</b>: в ней можно править <code>settings.ini</code> и словари в окнах со списками, подсказками и проверкой ошибок, не открывая текстовый файл. А пока любой текстовый редактор отлично справляется: Блокнот, Notepad++ и т. п.</p>
+
+<hr>
+<p class="small">MouseMacros — руководство пользователя. Версия MouseMacros_A_4.<br>
+Что-то не так? Включи <code>ShowDebugTooltip = 1</code>, посмотри <code>mousemacros.log</code> и отладочный оверлей.</p>
+
+</main>
+</div>
+
+</body>
+</html>
