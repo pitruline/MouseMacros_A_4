@@ -147,6 +147,7 @@ pre{max-width:100%}
     <li><a href="#cycles">Taking turns: A || B</a></li>
     <li><a href="#launch">Launching programs and files</a></li>
     <li><a href="#paths">File paths</a></li>
+    <li><a href="#secrets">Passwords and secrets</a></li>
     <li><a href="#mouse-syntax">Mouse: Mouse(...)</a></li>
     <li><a href="#special-cmds">Service commands</a></li>
   </ul>
@@ -585,6 +586,38 @@ If MouseMacros has administrator rights and a program is marked <code>0</code>, 
 Write paths relative to the MouseMacros folder (<code>Lib\...</code>, <code>..\...</code>) or from the drive root (<code>\...</code>). Then your settings work on any computer, whatever letter the stick gets.</div>
 <div class="warn"><b>A common mistake</b>
 <code>'\Lib\FileRun\x.ahk'</code> is the drive root (<code>D:\Lib\...</code>), not the script folder. For the script folder write it without a leading backslash: <code>'Lib\FileRun\x.ahk'</code>.</div>
+
+<!-- ======================================================= -->
+<h2 id="secrets">Passwords and secrets: secrets.bin</h2>
+<p>If a button should type a password, keeping it in plain text in <code>settings.ini</code> is unsafe: that file ends up in the repository, in backups and on the USB stick. For this there is an optional <b>secrets</b> module: bindings with passwords are kept in an encrypted file <code>secrets.bin</code> next to the script. No file, no secrets, and everything else works as before.</p>
+<h3>How to set it up</h3>
+<div class="step"><span class="num">1</span><h3>Open the editor</h3>
+<p>Right-click the tray icon → <b>Секреты…</b> (the menu item is in Russian).</p></div>
+<div class="step"><span class="num">2</span><h3>Choose a master password</h3>
+<p>On first launch there is no file yet, and the program asks you to choose a password. <b>It cannot be recovered</b>: if you forget it, the file cannot be opened and has to be created again.</p></div>
+<div class="step"><span class="num">3</span><h3>Write bindings in the settings.ini format</h3>
+<pre>[chrome.exe : github.com]
+Ctrl+Alt+P = "my password"
+
+[default]
+Ctrl+Alt+L = "login@example.com", Tab, "my password", Enter</pre>
+<p>The section name is the same as in <code>settings.ini</code> (a program, a sub-profile, <code>default</code>). Values are any actions, as usual.</p></div>
+<div class="step"><span class="num">4</span><h3>Save and restart</h3>
+<p>Use <b>Сохранить и перезапустить</b> (Save and restart). Plain Save writes the file, but the bindings are picked up only after a restart.</p></div>
+<h3>How it works</h3>
+<ul>
+  <li>At startup the program asks for the master password, decrypts the secrets <b>in memory only</b> and merges the lines into the beginning of the same-named sections. The decrypted text is never written to disk.</li>
+  <li><b>Cancel</b> in the password window starts without secrets; all other bindings work.</li>
+  <li>If the same combination exists both in <code>settings.ini</code> and in the secrets, <b><code>settings.ini</code> wins</b>. Sections missing from <code>settings.ini</code> are appended at the end.</li>
+  <li>The <code>[Settings]</code>, <code>[Input]</code>, <code>[ProgramPaths]</code> and <code>[ContextRules]</code> sections are ignored in secrets: secrets are for profiles only. Warnings go to the log without the values themselves.</li>
+  <li>You do not retype the password on every restart (<code>Ctrl+Alt+R</code>): the key is passed to the new instance through an environment variable protected by Windows (DPAPI). To turn this off set <code>SecretsRememberOnReload = 0</code> in <code>[Settings]</code>.</li>
+  <li>The editor asks for the master password again even when the secrets were unlocked at startup, so a passer-by at your computer cannot read them. <b>Сменить пароль</b> (Change password) is in the same window.</li>
+  <li>Bindings from secrets are <b>not served over the UDP API</b> (the bindings list for AI agents skips them) and do not appear in the "Duplicates" window.</li>
+</ul>
+<div class="warn"><b>Good to know</b>
+The file is encrypted with a key derived from the master password and is additionally protected by Windows (DPAPI), so it opens <b>only under the same user account on the same computer</b>. You cannot carry <code>secrets.bin</code> to another PC or on a USB stick: it will not open there. A binding types the password as text, so the debug overlay (<code>InputOverlay</code>) will show it on screen while it is on. <code>secrets.bin</code> is excluded from git through <code>.gitignore</code> (<code>*.bin</code>), but back the file up yourself.</div>
+<div class="note"><b>Encryption</b>
+Master password → PBKDF2-SHA256 (200,000 iterations) → AES-256-CBC → DPAPI. Integrity is checked with HMAC-SHA256: a damaged or tampered file will not decrypt.</div>
 
 <!-- ======================================================= -->
 <h2 id="mouse-syntax">Mouse: Mouse(...)</h2>

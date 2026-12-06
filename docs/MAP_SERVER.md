@@ -47,3 +47,6 @@
 - Context.ahk: `FindMatchingSubProfileEntry` = первый из `...Entries`.
 - Косметика: убраны «Этап N»/«Фикс:», табы -> 4 пробела (содержимое не менялось, проверено diff без учёта отступов).
 - Откат: `_backup_before_refactor/`.
+
+## Секреты и UDP
+- Привязки из `secrets.bin` не отдаются клиентам: `UdpApiCommands._ExtractBindingsFromLines` пропускает строки, для которых `Secrets.IsSecretLine(rawLine)` истинно (см. `MAP_CORE.md`, раздел Secrets).
